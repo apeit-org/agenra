@@ -189,9 +189,9 @@
         rogue: { name: "ROGUE", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7, attackSpeed: 0.56 },
         mage: { name: "MAGE", frame: frame(28, 4), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12, attackSpeed: 1.2 },
         priest: { name: "PRIEST", frame: frame(29, 4), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15, attackSpeed: 1.08 },
-        berserker: { name: "BERSERKER", frame: frame(31, 2), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22, attackSpeed: 0.74 },
+        berserker: { name: "BERSERKER", frame: frame(30, 1), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22, attackSpeed: 0.74 },
         warlock: { name: "WARLOCK", frame: frame(30, 4), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28, attackSpeed: 1.28 },
-        paladin: { name: "PALADIN", frame: frame(31, 3), tint: 0x7dd3fc, baseCost: 920, growth: 1.84, power: 36, attackSpeed: 0.88 },
+        paladin: { name: "PALADIN", frame: frame(29, 3), tint: 0x7dd3fc, baseCost: 920, growth: 1.84, power: 36, attackSpeed: 0.88 },
       };
 
       this.monsterFamilies = [
@@ -1021,7 +1021,7 @@
           });
           break;
         case "archer":
-          this.spawnUnitEffect(this.uiFrames.arrow, baseX + 18, baseY + 4, 0x93c5fd, 1.5, {
+          this.spawnUnitEffect(this.uiFrames.bow, baseX + 18, baseY + 4, 0x93c5fd, 1.5, {
             x: baseX + 90,
             y: baseY - 6,
           });
@@ -1045,7 +1045,7 @@
             duration: 90,
             yoyo: true,
           });
-          this.spawnUnitEffect(this.uiFrames.sword, baseX + 36, baseY - 6, 0xfca5a5, 1.4, {
+          this.spawnUnitEffect(this.uiFrames.blade, baseX + 36, baseY - 6, 0xfca5a5, 1.35, {
             angle: 24,
             x: baseX + 64,
             y: baseY - 20,
