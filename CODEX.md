@@ -54,6 +54,7 @@ Open `http://localhost:8000`.
 - Tooltip readability is better with near-full-size sprite-font body text and a wide panel; increase the box before shrinking the text.
 - Tooltip sizing should be driven by the wrapped content with enough available line slots; avoid small fixed-height assumptions.
 - Tooltip frame width should also follow the measured wrapped text so the outer border does not leave a large empty overhang.
+- Audio is generated in-code for now: keep attack and menu click sounds low-volume and chip-like, and persist `soundVolume` / `musicVolume` in save data through the config menu.
 
 ## Working Notes
 

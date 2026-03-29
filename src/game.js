@@ -223,6 +223,8 @@
         bannerLevel: 0,
         essence: 0,
         resurrections: 0,
+        soundVolume: 0.4,
+        musicVolume: 0.35,
         inventory: [],
         equippedWeapon: null,
       };
@@ -357,12 +359,14 @@
         moonBlade: frame(37, 6),
         bow: frame(40, 6),
         axe: frame(41, 6),
+        kills: frame(29, 6),
         contract: frame(45, 16),
         card: frame(48, 18),
         cardAlt: frame(48, 17),
         arrow: frame(42, 6),
         save: frame(43, 3),
         reset: frame(45, 3),
+        settings: frame(44, 3),
         boss: frame(40, 1),
         crystal: frame(39, 10),
         banner: frame(39, 2),
@@ -378,13 +382,18 @@
       this.shopButtons = [];
       this.tooltipTarget = null;
       this.tooltipProvider = null;
+      this.settingsModalOpen = false;
+      this.audioContext = null;
+      this.nextAttackSoundAt = 0;
 
       this.createBackdrop();
       this.createStage();
       this.createHud();
       this.createShop();
       this.createLootModal();
+      this.createSettingsModal();
       this.createTooltip();
+      this.createAudio();
       this.createCursor();
       this.spawnMonster();
       this.refreshArmy();
@@ -483,7 +492,7 @@
       const cards = [
         { x: 12, width: 182, icon: this.uiFrames.coin, tint: 0xfacc15, key: "goldLabel" },
         { x: 204, width: 182, icon: this.uiFrames.sword, tint: 0x93c5fd, key: "dpsLabel" },
-        { x: 396, width: 182, icon: this.uiFrames.axe, tint: 0xf87171, key: "killLabel" },
+        { x: 396, width: 182, icon: this.uiFrames.kills, tint: 0xf87171, key: "killLabel" },
         { x: 588, width: 182, icon: this.uiFrames.contract, tint: 0xf8fafc, key: "incomeLabel" },
         { x: 780, width: 182, icon: this.uiFrames.crystal, tint: 0xc084fc, key: "crystalLabel" },
         { x: 972, width: 182, icon: this.uiFrames.banner, tint: 0xfbbf24, key: "essenceLabel" },
@@ -509,6 +518,96 @@
       }
 
       return label;
+    }
+
+    createAudio() {
+      this.input.on("pointerdown", () => {
+        this.ensureAudioContext();
+      });
+    }
+
+    ensureAudioContext() {
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+
+      if (!AudioContextCtor) {
+        return null;
+      }
+
+      if (!this.audioContext) {
+        this.audioContext = new AudioContextCtor();
+      }
+
+      if (this.audioContext.state === "suspended") {
+        this.audioContext.resume().catch(() => {});
+      }
+
+      return this.audioContext;
+    }
+
+    playChipTone({ frequency, endFrequency = frequency, duration = 0.06, volume = 0.03, type = "square" }) {
+      const context = this.ensureAudioContext();
+
+      if (!context || this.state.soundVolume <= 0) {
+        return;
+      }
+
+      const now = context.currentTime;
+      const oscillator = context.createOscillator();
+      const filter = context.createBiquadFilter();
+      const gain = context.createGain();
+
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, now);
+      oscillator.frequency.linearRampToValueAtTime(endFrequency, now + duration);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(2400, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume * this.state.soundVolume), now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      oscillator.connect(filter);
+      filter.connect(gain);
+      gain.connect(context.destination);
+
+      oscillator.start(now);
+      oscillator.stop(now + duration + 0.02);
+    }
+
+    playUiClickSound() {
+      this.playChipTone({
+        frequency: 820,
+        endFrequency: 620,
+        duration: 0.045,
+        volume: 0.028,
+        type: "square",
+      });
+    }
+
+    playAttackSound(unitKey, isBoss = false) {
+      if (this.time.now < this.nextAttackSoundAt) {
+        return;
+      }
+
+      this.nextAttackSoundAt = this.time.now + 55;
+
+      const attackTones = {
+        militia: { frequency: 180, endFrequency: 130, type: "square" },
+        archer: { frequency: 560, endFrequency: 420, type: "square" },
+        knight: { frequency: 220, endFrequency: 160, type: "square" },
+        rogue: { frequency: 760, endFrequency: 520, type: "square" },
+        mage: { frequency: 420, endFrequency: 680, type: "triangle" },
+        priest: { frequency: 380, endFrequency: 560, type: "triangle" },
+        berserker: { frequency: 140, endFrequency: 100, type: "square" },
+        warlock: { frequency: 260, endFrequency: 180, type: "triangle" },
+        paladin: { frequency: 260, endFrequency: 210, type: "square" },
+      };
+
+      const tone = attackTones[unitKey] ?? { frequency: 220, endFrequency: 160, type: "square" };
+      this.playChipTone({
+        ...tone,
+        duration: isBoss ? 0.08 : 0.055,
+        volume: isBoss ? 0.034 : 0.02,
+      });
     }
 
     createCursor() {
@@ -771,6 +870,13 @@
 
     getActionTooltip(key) {
       return {
+        "config-run": {
+          title: "CONFIG",
+          lines: [
+            "Open sound and save options.",
+            "You can change volume and erase the run here.",
+          ],
+        },
         "save-run": {
           title: "SAVE",
           lines: [
@@ -838,6 +944,15 @@
 
       const actionSpecs = [
         {
+          key: "config-run",
+          x: 196,
+          y: 94,
+          width: 74,
+          icon: this.uiFrames.settings,
+          tint: 0x93c5fd,
+          onClick: () => this.openSettingsModal(),
+        },
+        {
           key: "save-run",
           x: 282,
           y: 94,
@@ -868,7 +983,10 @@
         const hit = this.add.zone(0, 0, spec.width, 42).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, spec.width, 42), Phaser.Geom.Rectangle.Contains);
         button.add([bg, icon, hit]);
         button.setSize(spec.width, 42);
-        hit.on("pointerdown", spec.onClick);
+        hit.on("pointerdown", () => {
+          this.playUiClickSound();
+          spec.onClick();
+        });
         hit.on("pointerover", () => bg.setFillStyle(0x111111, 1));
         hit.on("pointerout", () => bg.setFillStyle(0x090909, 1));
         this.attachTooltip(hit, () => this.getActionTooltip(spec.key));
@@ -1220,6 +1338,7 @@
           return;
         }
 
+        this.playUiClickSound();
         spec.onBuy();
         this.flashButton(button, spec.tint);
         this.saveGame();
@@ -1293,6 +1412,7 @@
         slot.setSize(402, 40);
         hit.on("pointerup", () => {
           if (!this.armoryDrag) {
+            this.playUiClickSound();
             this.equipWeaponFromSlot(index);
           }
         });
@@ -1347,7 +1467,10 @@
       const claimHit = this.add.zone(0, 0, 188, 44).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 188, 44), Phaser.Geom.Rectangle.Contains);
       claimButton.add([claimBg, claimLabel, claimHit]);
       claimButton.setSize(188, 44);
-      claimHit.on("pointerdown", () => this.claimChestReward());
+      claimHit.on("pointerdown", () => {
+        this.playUiClickSound();
+        this.claimChestReward();
+      });
       claimHit.on("pointerover", () => claimBg.setFillStyle(0x151515, 1));
       claimHit.on("pointerout", () => claimBg.setFillStyle(0x090909, 1));
       this.attachTooltip(claimHit, () => ({
@@ -1359,6 +1482,135 @@
       }));
 
       this.lootModal.add([shade, panel, title, this.lootNameText, this.lootStatText, this.lootChestHint, this.lootIcon, claimButton]);
+    }
+
+    createSettingsModal() {
+      this.settingsModal = this.add.container(0, 0);
+      this.settingsModal.setDepth(1100);
+      this.settingsModal.setVisible(false);
+
+      const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.72).setOrigin(0).setInteractive();
+      const panel = this.add.rectangle(470, 198, 700, 380, 0x020202, 0.985).setOrigin(0).setStrokeStyle(2, 0x475569, 0.88);
+      const title = new SpriteText(this, 534, 236, "CONFIG", {
+        scale: 2,
+        tint: 0xf8fafc,
+      });
+      const hint = new SpriteText(this, 534, 280, "AUDIO AND SAVE OPTIONS", {
+        scale: 1,
+        tint: 0x94a3b8,
+      });
+
+      const sfxLabel = new SpriteText(this, 534, 336, "SOUND", {
+        scale: 1,
+        tint: 0xe5e7eb,
+      });
+      this.sfxValueLabel = new SpriteText(this, 800, 336, "", {
+        scale: 1,
+        tint: 0x93c5fd,
+      });
+
+      const musicLabel = new SpriteText(this, 534, 394, "MUSIC", {
+        scale: 1,
+        tint: 0xe5e7eb,
+      });
+      this.musicValueLabel = new SpriteText(this, 800, 394, "", {
+        scale: 1,
+        tint: 0xc084fc,
+      });
+
+      const buttons = [
+        this.createConfigButton(680, 324, 48, "-", 0xf8fafc, () => this.adjustSoundVolume(-0.1), "LOWER SOUND"),
+        this.createConfigButton(968, 324, 48, "+", 0xf8fafc, () => this.adjustSoundVolume(0.1), "RAISE SOUND"),
+        this.createConfigButton(680, 382, 48, "-", 0xf8fafc, () => this.adjustMusicVolume(-0.1), "LOWER MUSIC"),
+        this.createConfigButton(968, 382, 48, "+", 0xf8fafc, () => this.adjustMusicVolume(0.1), "RAISE MUSIC"),
+        this.createConfigButton(534, 474, 222, "ERASE SAVE", 0xf87171, () => this.eraseSaveAndRestart(), "ERASE SAVE"),
+        this.createConfigButton(824, 474, 168, "CLOSE", 0x93c5fd, () => this.closeSettingsModal(), "CLOSE"),
+      ];
+
+      this.settingsModal.add([shade, panel, title, hint, sfxLabel, this.sfxValueLabel, musicLabel, this.musicValueLabel, ...buttons]);
+      this.refreshSettingsUi();
+    }
+
+    createConfigButton(x, y, width, labelText, tint, onClick, tooltipTitle) {
+      const button = this.add.container(x, y);
+      const bg = this.add.rectangle(0, 0, width, 44, 0x090909, 1).setOrigin(0).setStrokeStyle(2, tint, 0.82);
+      const label = new SpriteText(this, 12, 12, labelText, {
+        scale: 1,
+        tint,
+      });
+      this.fitText(label, labelText, width - 24);
+      const hit = this.add.zone(0, 0, width, 44).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, width, 44), Phaser.Geom.Rectangle.Contains);
+      button.add([bg, label, hit]);
+      button.setSize(width, 44);
+      hit.on("pointerover", () => bg.setFillStyle(0x121212, 1));
+      hit.on("pointerout", () => bg.setFillStyle(0x090909, 1));
+      hit.on("pointerdown", () => {
+        this.playUiClickSound();
+        onClick();
+      });
+      this.attachTooltip(hit, () => ({
+        title: tooltipTitle,
+        lines: [
+          labelText === "ERASE SAVE"
+            ? "Delete the saved run and restart from the beginning."
+            : labelText === "CLOSE"
+              ? "Close the configuration panel."
+              : "Adjust this audio setting.",
+        ],
+      }));
+      return button;
+    }
+
+    openSettingsModal() {
+      this.settingsModalOpen = true;
+      this.settingsModal.setVisible(true);
+      this.refreshSettingsUi();
+      this.hideTooltip();
+    }
+
+    closeSettingsModal() {
+      this.settingsModalOpen = false;
+      this.settingsModal.setVisible(false);
+      this.hideTooltip();
+    }
+
+    adjustSoundVolume(delta) {
+      this.state.soundVolume = Phaser.Math.Clamp(Math.round((this.state.soundVolume + delta) * 10) / 10, 0, 1);
+      this.refreshSettingsUi();
+      this.saveGame();
+    }
+
+    adjustMusicVolume(delta) {
+      this.state.musicVolume = Phaser.Math.Clamp(Math.round((this.state.musicVolume + delta) * 10) / 10, 0, 1);
+      this.refreshSettingsUi();
+      this.saveGame();
+    }
+
+    refreshSettingsUi() {
+      if (!this.sfxValueLabel || !this.musicValueLabel) {
+        return;
+      }
+
+      this.fitText(this.sfxValueLabel, `${Math.round(this.state.soundVolume * 100)}%`, 120);
+      this.fitText(this.musicValueLabel, `${Math.round(this.state.musicVolume * 100)}%`, 120);
+    }
+
+    eraseSaveAndRestart() {
+      const soundVolume = this.state.soundVolume;
+      const musicVolume = this.state.musicVolume;
+      localStorage.removeItem(SAVE_KEY);
+      this.resetRunState({
+        soundVolume,
+        musicVolume,
+      });
+      this.closeSettingsModal();
+      this.saveStatusLabel.setText("SAVE ERASED");
+      this.saveStatusLabel.setTintColor(0xf87171);
+      this.time.delayedCall(1500, () => {
+        this.saveStatusLabel.setText("SAVE READY");
+        this.saveStatusLabel.setTintColor(0x86efac);
+      });
+      this.saveGame();
     }
 
     refreshArmy() {
@@ -1894,6 +2146,8 @@
         this.playUnitAnimation(slot, key);
       }
 
+      this.playAttackSound(key, isBoss);
+
       const slash = this.add
         .image(850 + Phaser.Math.Between(-60, 40), 540 + Phaser.Math.Between(-50, 40), "sheet", attackFrame)
         .setScale(isBoss ? 5.2 : 4.4)
@@ -2152,6 +2406,8 @@
         bannerLevel: this.state.bannerLevel,
         essence: this.state.essence,
         resurrections: this.state.resurrections,
+        soundVolume: this.state.soundVolume,
+        musicVolume: this.state.musicVolume,
         inventory: this.state.inventory,
         equippedWeapon: this.state.equippedWeapon,
         savedAt: Date.now(),
@@ -2199,6 +2455,8 @@
       this.pendingChestReward = null;
       this.lootModalOpen = false;
       this.lootModal.setVisible(false);
+      this.settingsModalOpen = false;
+      this.settingsModal.setVisible(false);
 
       if (this.pendingSpawn) {
         this.pendingSpawn.remove(false);
@@ -2242,6 +2500,11 @@
       }
 
       if (this.lootModalOpen) {
+        this.updateTooltipPosition(pointer);
+        return;
+      }
+
+      if (this.settingsModalOpen) {
         this.updateTooltipPosition(pointer);
         return;
       }
