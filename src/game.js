@@ -531,16 +531,16 @@
       this.tooltip.setDepth(1800);
       this.tooltip.setVisible(false);
 
-      this.tooltipBg = this.add.rectangle(0, 0, 380, 82, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x475569, 0.92);
+      this.tooltipBg = this.add.rectangle(0, 0, 468, 82, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x475569, 0.92);
       this.tooltipTitle = new SpriteText(this, 12, 10, "", {
-        scale: 1,
+        scale: 1.05,
         tint: 0xf8fafc,
       });
       this.tooltipLines = [];
 
       for (let index = 0; index < 6; index += 1) {
-        const line = new SpriteText(this, 12, 34 + index * 18, "", {
-          scale: 0.92,
+        const line = new SpriteText(this, 12, 38 + index * 20, "", {
+          scale: 1,
           tint: index === 0 ? 0xcbd5e1 : 0x94a3b8,
         });
         this.tooltipLines.push(line);
@@ -587,28 +587,28 @@
         ? this.tooltipProvider()
         : this.tooltipProvider;
 
-      const wrappedLines = (content.lines ?? []).flatMap((line) => this.wrapTooltipText(line ?? "", 336)).slice(0, 6);
+      const wrappedLines = (content.lines ?? []).flatMap((line) => this.wrapTooltipText(line ?? "", 432)).slice(0, 6);
 
       this.tooltipTitle.setText(content.title ?? "");
-      this.fitText(this.tooltipTitle, content.title ?? "", 348);
+      this.fitText(this.tooltipTitle, content.title ?? "", 436);
 
       this.tooltipLines.forEach((line, index) => {
         const value = wrappedLines[index] ?? "";
-        line.y = 36 + index * 18;
+        line.y = 40 + index * 20;
         line.setVisible(Boolean(value));
         if (value) {
-          line.setScale(0.92);
+          line.setScale(1);
           line.setText(value);
-          this.fitText(line, value, 348);
+          this.fitText(line, value, 436);
         } else {
           line.setText("");
         }
       });
 
       const visibleLines = wrappedLines.length;
-      const height = 42 + visibleLines * 18 + 12;
-      this.tooltipBg.width = 380;
-      this.tooltipBg.height = Math.max(68, height);
+      const height = 48 + visibleLines * 20 + 16;
+      this.tooltipBg.width = 468;
+      this.tooltipBg.height = Math.max(76, height);
     }
 
     wrapTooltipText(text, maxWidth) {
@@ -643,7 +643,7 @@
       let width = 0;
 
       for (const char of String(text ?? "").toUpperCase()) {
-        width += getGlyphAdvance(this, char, 0.92, 1);
+        width += getGlyphAdvance(this, char, 1, 1);
       }
 
       return width;

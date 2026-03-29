@@ -51,6 +51,7 @@ Open `http://localhost:8000`.
 - Sprite-font rendering benefits from per-glyph advance widths instead of full-tile spacing.
 - Interactive UI should expose hover tooltips for units, upgrades, armory items, sell/equip actions, and other important buttons so the game explains itself in-place.
 - Tooltip panels need generous width and wrapped sprite-font lines so long explanatory text stays inside the box.
+- Tooltip readability is better with near-full-size sprite-font body text and a wide panel; increase the box before shrinking the text.
 
 ## Working Notes
 
