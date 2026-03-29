@@ -185,7 +185,7 @@
       this.unitConfigs = {
         militia: { name: "MILITIA", frame: frame(29, 0), tint: 0x86efac, baseCost: 20, growth: 1.35, power: 4, attackSpeed: 1.05 },
         archer: { name: "ARCHER", frame: frame(31, 4), tint: 0x93c5fd, baseCost: 45, growth: 1.4, power: 5, attackSpeed: 0.92 },
-        knight: { name: "KNIGHT", frame: frame(30, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9, attackSpeed: 1.35 },
+        knight: { name: "KNIGHT", frame: frame(28, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9, attackSpeed: 1.35 },
         rogue: { name: "ROGUE", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7, attackSpeed: 0.56 },
         mage: { name: "MAGE", frame: frame(28, 3), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12, attackSpeed: 1.2 },
         priest: { name: "PRIEST", frame: frame(29, 4), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15, attackSpeed: 1.08 },
@@ -1035,7 +1035,7 @@
 
       switch (unitKey) {
         case "militia":
-          this.spawnUnitEffect(this.uiFrames.arrow, baseX + 24, baseY + 8, 0xf8fafc, 1.55, {
+          this.spawnUnitEffect(frame(40, 5), baseX + 24, baseY + 8, 0xf8fafc, 1.55, {
             angle: -36,
             x: baseX + 64,
             y: baseY - 24,
@@ -1073,7 +1073,7 @@
           });
           break;
         case "mage":
-          this.spawnUnitEffect(this.uiFrames.crystal, baseX + 30, baseY + 8, 0xc084fc, 1.35, {
+          this.spawnUnitEffect(frame(35, 10), baseX + 30, baseY + 8, 0xc084fc, 1.35, {
             x: baseX + 72,
             y: baseY - 28,
             scale: 1.75,
@@ -1096,14 +1096,14 @@
             yoyo: true,
             ease: "Sine.easeOut",
           });
-          this.spawnUnitEffect(this.uiFrames.boss, baseX + 48, baseY + 12, 0xfb7185, 1.05, {
+          this.spawnUnitEffect(frame(25, 11), baseX + 44, baseY + 10, 0xfb7185, 1.15, {
             x: baseX + 74,
             y: baseY + 4,
             scale: 1.45,
           });
           break;
         case "warlock":
-          this.spawnUnitEffect(this.uiFrames.crystal, baseX + 30, baseY + 10, 0xa78bfa, 1.4, {
+          this.spawnUnitEffect(this.uiFrames.skull, baseX + 30, baseY + 10, 0xa78bfa, 1.3, {
             x: baseX + 76,
             y: baseY - 18,
             scale: 1.85,
