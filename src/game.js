@@ -531,25 +531,22 @@
       this.tooltip.setDepth(1800);
       this.tooltip.setVisible(false);
 
-      this.tooltipBg = this.add.rectangle(0, 0, 300, 82, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x475569, 0.92);
+      this.tooltipBg = this.add.rectangle(0, 0, 380, 82, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x475569, 0.92);
       this.tooltipTitle = new SpriteText(this, 12, 10, "", {
         scale: 1,
         tint: 0xf8fafc,
       });
-      this.tooltipLine1 = new SpriteText(this, 12, 32, "", {
-        scale: 1,
-        tint: 0xcbd5e1,
-      });
-      this.tooltipLine2 = new SpriteText(this, 12, 50, "", {
-        scale: 1,
-        tint: 0x94a3b8,
-      });
-      this.tooltipLine3 = new SpriteText(this, 12, 68, "", {
-        scale: 1,
-        tint: 0x94a3b8,
-      });
+      this.tooltipLines = [];
 
-      this.tooltip.add([this.tooltipBg, this.tooltipTitle, this.tooltipLine1, this.tooltipLine2, this.tooltipLine3]);
+      for (let index = 0; index < 6; index += 1) {
+        const line = new SpriteText(this, 12, 34 + index * 18, "", {
+          scale: 0.92,
+          tint: index === 0 ? 0xcbd5e1 : 0x94a3b8,
+        });
+        this.tooltipLines.push(line);
+      }
+
+      this.tooltip.add([this.tooltipBg, this.tooltipTitle, ...this.tooltipLines]);
     }
 
     attachTooltip(target, provider) {
@@ -590,27 +587,56 @@
         ? this.tooltipProvider()
         : this.tooltipProvider;
 
-      const lines = content.lines ?? [];
-      const body1 = lines[0] ?? "";
-      const body2 = lines[1] ?? "";
-      const body3 = lines[2] ?? "";
+      const wrappedLines = (content.lines ?? []).flatMap((line) => this.wrapTooltipText(line ?? "", 336)).slice(0, 6);
 
       this.tooltipTitle.setText(content.title ?? "");
-      this.tooltipLine1.setText(body1);
-      this.tooltipLine2.setText(body2);
-      this.tooltipLine3.setText(body3);
+      this.fitText(this.tooltipTitle, content.title ?? "", 348);
 
-      this.fitText(this.tooltipTitle, content.title ?? "", 272);
-      this.fitText(this.tooltipLine1, body1, 272);
-      this.fitText(this.tooltipLine2, body2, 272);
-      this.fitText(this.tooltipLine3, body3, 272);
+      this.tooltipLines.forEach((line, index) => {
+        const value = wrappedLines[index] ?? "";
+        line.y = 36 + index * 18;
+        line.setVisible(Boolean(value));
+        if (value) {
+          line.setScale(0.92);
+          line.setText(value);
+          this.fitText(line, value, 348);
+        } else {
+          line.setText("");
+        }
+      });
 
-      const visibleLines = [body1, body2, body3].filter(Boolean).length;
-      const height = 28 + visibleLines * 18 + 12;
-      this.tooltipBg.width = 300;
-      this.tooltipBg.height = height;
-      this.tooltipLine2.setVisible(Boolean(body2));
-      this.tooltipLine3.setVisible(Boolean(body3));
+      const visibleLines = wrappedLines.length;
+      const height = 42 + visibleLines * 18 + 12;
+      this.tooltipBg.width = 380;
+      this.tooltipBg.height = Math.max(68, height);
+    }
+
+    wrapTooltipText(text, maxWidth) {
+      if (!text) {
+        return [];
+      }
+
+      const words = text.split(" ");
+      const lines = [];
+      let current = "";
+
+      words.forEach((word) => {
+        const next = current ? `${current} ${word}` : word;
+
+        if (!current || SpriteText.measureLine(this, next, 0.92, 1) <= maxWidth) {
+          current = next;
+          return;
+        }
+
+        lines.push(current);
+        current = word;
+      });
+
+      if (current) {
+        lines.push(current);
+      }
+
+      return lines;
     }
 
     updateTooltipPosition(pointer = this.input.activePointer) {
