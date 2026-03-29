@@ -187,10 +187,10 @@
         archer: { name: "ARCHER", frame: frame(28, 1), tint: 0x93c5fd, baseCost: 45, growth: 1.4, power: 5, attackSpeed: 0.92 },
         knight: { name: "KNIGHT", frame: frame(28, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9, attackSpeed: 1.35 },
         rogue: { name: "ROGUE", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7, attackSpeed: 0.56 },
-        mage: { name: "MAGE", frame: frame(28, 3), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12, attackSpeed: 1.2 },
-        priest: { name: "PRIEST", frame: frame(29, 4), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15, attackSpeed: 1.08 },
-        berserker: { name: "BERSERKER", frame: frame(28, 4), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22, attackSpeed: 0.74 },
-        warlock: { name: "WARLOCK", frame: frame(30, 4), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28, attackSpeed: 1.28 },
+        mage: { name: "MAGE", frame: frame(29, 3), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12, attackSpeed: 1.2 },
+        priest: { name: "PRIEST", frame: frame(31, 1), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15, attackSpeed: 1.08 },
+        berserker: { name: "BERSERKER", frame: frame(29, 2), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22, attackSpeed: 0.74 },
+        warlock: { name: "WARLOCK", frame: frame(28, 4), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28, attackSpeed: 1.28 },
         paladin: { name: "PALADIN", frame: frame(31, 0), tint: 0x7dd3fc, baseCost: 920, growth: 1.84, power: 36, attackSpeed: 0.88 },
       };
 
@@ -1080,7 +1080,7 @@
           });
           break;
         case "priest":
-          this.spawnUnitEffect(this.uiFrames.crystal, baseX + 28, baseY + 8, 0xfef08a, 1.35, {
+          this.spawnUnitEffect(frame(26, 20), baseX + 28, baseY + 8, 0xfef08a, 1.35, {
             x: baseX + 68,
             y: baseY - 30,
             scale: 1.7,
