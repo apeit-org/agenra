@@ -365,8 +365,8 @@
       this.add.image(98, 242, "sheet", frame(15, 5)).setScale(4.8).setTint(0x16a34a).setAlpha(0.9);
       this.add.image(1154, 242, "sheet", frame(15, 5)).setScale(4.8).setTint(0xdc2626).setAlpha(0.9).setFlipX(true);
 
-      this.soldierZone = this.add.container(102, 622);
-      this.soldierCountLabel = new SpriteText(this, 96, 870, "", {
+      this.soldierZone = this.add.container(102, 582);
+      this.soldierCountLabel = new SpriteText(this, 248, 180, "", {
         scale: 1,
         tint: 0x93c5fd,
       });
@@ -387,21 +387,6 @@
 
       this.hpBarBack = this.add.rectangle(620, 886, 432, 24, 0x111111, 1).setOrigin(0);
       this.hpBarFill = this.add.rectangle(624, 890, 424, 16, 0xef4444, 1).setOrigin(0);
-
-      this.npcGroup = this.add.container(0, 0);
-      const npcSpecs = [
-        { x: 138, y: 760, frame: frame(28, 3), tint: 0x93c5fd, name: "SCOUT" },
-        { x: 220, y: 772, frame: frame(29, 3), tint: 0xfbbf24, name: "SMITH" },
-        { x: 1090, y: 768, frame: frame(30, 3), tint: 0x86efac, name: "TRADER" },
-      ];
-
-      npcSpecs.forEach((npc) => {
-        this.npcGroup.add(this.add.image(npc.x, npc.y, "sheet", npc.frame).setScale(3.6).setTint(npc.tint).setAlpha(0.88));
-        this.npcGroup.add(new SpriteText(this, npc.x - 30, npc.y + 42, npc.name, {
-          scale: 1,
-          tint: npc.tint,
-        }));
-      });
     }
 
     createHud() {
@@ -1003,7 +988,7 @@
         const count = this.state[unitKey] ?? 0;
         const col = index % 3;
         const row = Math.floor(index / 3);
-        const slot = this.add.container(col * 150, row * 108);
+        const slot = this.add.container(col * 150, row * 100);
         const icon = this.add.image(0, 0, "sheet", config.frame).setOrigin(0, 0).setScale(3.2).setTint(config.tint).setAlpha(count > 0 ? 1 : 0.35);
         const name = new SpriteText(this, 56, 4, config.name, {
           scale: 1,
@@ -1013,7 +998,7 @@
           scale: 2,
           tint: count > 0 ? config.tint : 0x64748b,
         });
-        const category = new SpriteText(this, 56, 68, config.category, {
+        const category = new SpriteText(this, 56, 62, config.category, {
           scale: 1,
           tint: 0x94a3b8,
         });
