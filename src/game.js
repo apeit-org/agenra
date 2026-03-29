@@ -189,9 +189,9 @@
         rogue: { name: "ROGUE", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7, attackSpeed: 0.56 },
         mage: { name: "MAGE", frame: frame(28, 4), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12, attackSpeed: 1.2 },
         priest: { name: "PRIEST", frame: frame(29, 4), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15, attackSpeed: 1.08 },
-        berserker: { name: "BERSERKER", frame: frame(30, 1), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22, attackSpeed: 0.74 },
+        berserker: { name: "BERSERKER", frame: frame(31, 1), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22, attackSpeed: 0.74 },
         warlock: { name: "WARLOCK", frame: frame(30, 4), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28, attackSpeed: 1.28 },
-        paladin: { name: "PALADIN", frame: frame(29, 3), tint: 0x7dd3fc, baseCost: 920, growth: 1.84, power: 36, attackSpeed: 0.88 },
+        paladin: { name: "PALADIN", frame: frame(31, 0), tint: 0x7dd3fc, baseCost: 920, growth: 1.84, power: 36, attackSpeed: 0.88 },
       };
 
       this.monsterFamilies = [
@@ -1014,9 +1014,9 @@
 
       switch (unitKey) {
         case "militia":
-          this.spawnUnitEffect(this.uiFrames.blade, baseX + 30, baseY + 6, 0xf8fafc, 1.6, {
-            angle: -42,
-            x: baseX + 56,
+          this.spawnUnitEffect(this.uiFrames.arrow, baseX + 24, baseY + 8, 0xf8fafc, 1.55, {
+            angle: -36,
+            x: baseX + 64,
             y: baseY - 24,
           });
           break;
@@ -1052,40 +1052,40 @@
           });
           break;
         case "mage":
-          this.spawnUnitEffect(this.uiFrames.moonBlade, baseX + 34, baseY + 2, 0xc084fc, 1.45, {
-            angle: 28,
-            y: baseY - 36,
-            scale: 1.8,
+          this.spawnUnitEffect(this.uiFrames.crystal, baseX + 30, baseY + 8, 0xc084fc, 1.35, {
+            x: baseX + 72,
+            y: baseY - 28,
+            scale: 1.75,
           });
           break;
         case "priest":
-          this.spawnUnitEffect(this.uiFrames.blade, baseX + 30, baseY + 6, 0xfef08a, 1.45, {
-            angle: -18,
-            y: baseY - 34,
+          this.spawnUnitEffect(this.uiFrames.crystal, baseX + 28, baseY + 8, 0xfef08a, 1.35, {
+            x: baseX + 68,
+            y: baseY - 30,
             scale: 1.7,
           });
           break;
         case "berserker":
           this.tweens.add({
             targets: slot.icon,
-            angle: -14,
-            scale: 3.45,
-            duration: 110,
+            x: 12,
+            angle: -10,
+            scale: 3.55,
+            duration: 90,
             yoyo: true,
             ease: "Sine.easeOut",
           });
-          this.spawnUnitEffect(this.uiFrames.axe, baseX + 36, baseY + 6, 0xfb7185, 1.5, {
-            angle: -30,
-            x: baseX + 70,
-            y: baseY - 18,
+          this.spawnUnitEffect(this.uiFrames.boss, baseX + 48, baseY + 12, 0xfb7185, 1.05, {
+            x: baseX + 74,
+            y: baseY + 4,
+            scale: 1.45,
           });
           break;
         case "warlock":
-          this.spawnUnitEffect(this.uiFrames.axe, baseX + 30, baseY + 8, 0xa78bfa, 1.55, {
-            angle: 22,
-            x: baseX + 74,
-            y: baseY - 10,
-            scale: 1.95,
+          this.spawnUnitEffect(this.uiFrames.crystal, baseX + 30, baseY + 10, 0xa78bfa, 1.4, {
+            x: baseX + 76,
+            y: baseY - 18,
+            scale: 1.85,
           });
           break;
         case "paladin":
