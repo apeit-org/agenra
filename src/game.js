@@ -41,6 +41,74 @@
     return map;
   })();
 
+  const FONT_ADVANCE_CACHE = new Map();
+
+  function getGlyphAdvance(scene, char, scaleFactor, glyphSpacing) {
+    if (char === " ") {
+      return Math.round((TILE_SIZE * 0.45 + glyphSpacing) * scaleFactor);
+    }
+
+    const glyphFrame = FONT_FRAMES[char] ?? FONT_FRAMES["?"];
+    const cacheKey = `${glyphFrame}:${scaleFactor}:${glyphSpacing}`;
+
+    if (FONT_ADVANCE_CACHE.has(cacheKey)) {
+      return FONT_ADVANCE_CACHE.get(cacheKey);
+    }
+
+    const texture = scene.textures.get("sheet");
+    const frameData = texture?.get(glyphFrame);
+    const source = texture?.getSourceImage?.();
+
+    if (!frameData || !source) {
+      const fallback = Math.round((TILE_SIZE + glyphSpacing) * scaleFactor);
+      FONT_ADVANCE_CACHE.set(cacheKey, fallback);
+      return fallback;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = frameData.cutWidth;
+    canvas.height = frameData.cutHeight;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+
+    if (!context) {
+      const fallback = Math.round((TILE_SIZE + glyphSpacing) * scaleFactor);
+      FONT_ADVANCE_CACHE.set(cacheKey, fallback);
+      return fallback;
+    }
+
+    context.drawImage(
+      source,
+      frameData.cutX,
+      frameData.cutY,
+      frameData.cutWidth,
+      frameData.cutHeight,
+      0,
+      0,
+      frameData.cutWidth,
+      frameData.cutHeight
+    );
+
+    const pixels = context.getImageData(0, 0, frameData.cutWidth, frameData.cutHeight).data;
+    let minX = frameData.cutWidth;
+    let maxX = -1;
+
+    for (let y = 0; y < frameData.cutHeight; y += 1) {
+      for (let x = 0; x < frameData.cutWidth; x += 1) {
+        const alpha = pixels[(y * frameData.cutWidth + x) * 4 + 3];
+
+        if (alpha > 0) {
+          minX = Math.min(minX, x);
+          maxX = Math.max(maxX, x);
+        }
+      }
+    }
+
+    const glyphWidth = maxX >= minX ? maxX - minX + 1 : Math.round(TILE_SIZE * 0.7);
+    const advance = Math.round((glyphWidth + 2 + glyphSpacing) * scaleFactor);
+    FONT_ADVANCE_CACHE.set(cacheKey, advance);
+    return advance;
+  }
+
   class SpriteText extends Phaser.GameObjects.Container {
     constructor(scene, x, y, text, options = {}) {
       super(scene, x, y);
@@ -98,7 +166,7 @@
             .setTint(this.tintColor);
 
           this.add(glyph);
-          cursorX += Math.round((TILE_SIZE + this.glyphSpacing) * this.scaleFactor);
+          cursorX += getGlyphAdvance(this.scene, char, this.scaleFactor, this.glyphSpacing);
         }
       });
 
@@ -112,9 +180,7 @@
       let width = 0;
 
       for (const char of line) {
-        width += char === " "
-          ? Math.round((TILE_SIZE * 0.6 + this.glyphSpacing) * this.scaleFactor)
-          : Math.round((TILE_SIZE + this.glyphSpacing) * this.scaleFactor);
+        width += getGlyphAdvance(this.scene, char, this.scaleFactor, this.glyphSpacing);
       }
 
       return width;
@@ -422,8 +488,6 @@
 
       cards.forEach((card) => {
         this.hudPanel.add(this.add.rectangle(card.x, 16, card.width, 80, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.45));
-        this.hudPanel.add(this.add.image(card.x + card.width - 54, 24, "sheet", this.uiFrames.cardAlt).setOrigin(0).setScale(2).setTint(0x1f2937).setAlpha(0.5));
-        this.hudPanel.add(this.add.image(card.x + card.width - 40, 38, "sheet", this.uiFrames.card).setOrigin(0).setScale(1.4).setTint(card.tint).setAlpha(0.24));
         this.hudPanel.add(this.add.image(card.x + 14, 28, "sheet", card.icon).setOrigin(0).setScale(1.8).setTint(card.tint));
         this[card.key] = new SpriteText(this, card.x + 54, 40, "", {
           scale: 1,

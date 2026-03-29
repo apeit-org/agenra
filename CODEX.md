@@ -47,6 +47,8 @@ Open `http://localhost:8000`.
 - The stage also includes decorative NPC sprites for world flavor.
 - The top HUD and armory need generous spacing because late-game values and weapon names quickly overflow compact cards.
 - Unit combat is now intended to run on per-class timers instead of one shared army timer so each class can animate and hit at its own speed.
+- HUD stat cards should not render decorative overlay boxes behind the value text.
+- Sprite-font rendering benefits from per-glyph advance widths instead of full-tile spacing.
 
 ## Working Notes
 
