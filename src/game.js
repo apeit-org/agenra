@@ -365,8 +365,8 @@
       this.add.image(98, 242, "sheet", frame(15, 5)).setScale(4.8).setTint(0x16a34a).setAlpha(0.9);
       this.add.image(1154, 242, "sheet", frame(15, 5)).setScale(4.8).setTint(0xdc2626).setAlpha(0.9).setFlipX(true);
 
-      this.soldierZone = this.add.container(102, 582);
-      this.soldierCountLabel = new SpriteText(this, 248, 180, "", {
+      this.soldierZone = this.add.container(92, 566);
+      this.soldierCountLabel = new SpriteText(this, 100, 850, "", {
         scale: 1,
         tint: 0x93c5fd,
       });
@@ -505,7 +505,7 @@
 
       this.shopViewportTop = 140;
       this.shopViewportHeight = 720;
-      this.shopContentHeight = 2010;
+      this.shopContentHeight = 2140;
       this.shopContent = this.add.container(0, this.shopViewportTop);
       this.shopRoot.add(this.shopContent);
 
@@ -873,7 +873,7 @@
 
     createInventoryPanel() {
       this.inventoryPanel = this.add.container(20, 1740);
-      const panelBg = this.add.rectangle(0, 0, 430, 214, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
+      const panelBg = this.add.rectangle(0, 0, 430, 328, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
       const title = new SpriteText(this, 16, 10, "ARMORY", {
         scale: 1,
         tint: 0xf8fafc,
@@ -882,13 +882,13 @@
         scale: 1,
         tint: 0x94a3b8,
       });
-      this.sellDropLabel = new SpriteText(this, 194, 10, "DROP HERE TO SELL", {
+      this.sellDropLabel = new SpriteText(this, 16, 52, "DROP HERE TO SELL", {
         scale: 1,
         tint: 0xfca5a5,
       });
-      this.sellZone = this.add.rectangle(194, 40, 220, 42, 0x150909, 1).setOrigin(0).setStrokeStyle(2, 0xf87171, 0.8);
-      this.sellZoneIcon = this.add.image(208, 50, "sheet", frame(44, 11)).setOrigin(0).setScale(1.25).setTint(0xf87171);
-      this.sellZoneText = new SpriteText(this, 236, 52, "SELL", {
+      this.sellZone = this.add.rectangle(16, 74, 398, 42, 0x150909, 1).setOrigin(0).setStrokeStyle(2, 0xf87171, 0.8);
+      this.sellZoneIcon = this.add.image(28, 84, "sheet", frame(44, 11)).setOrigin(0).setScale(1.25).setTint(0xf87171);
+      this.sellZoneText = new SpriteText(this, 56, 86, "SELL", {
         scale: 1,
         tint: 0xf87171,
       });
@@ -897,21 +897,19 @@
       this.inventoryPanel.add([panelBg, title, hint, this.sellZone, this.sellZoneIcon, this.sellZoneText, this.sellDropLabel]);
 
       for (let index = 0; index < 4; index += 1) {
-        const col = index % 2;
-        const row = Math.floor(index / 2);
-        const x = 14 + col * 204;
-        const y = 102 + row * 60;
+        const x = 14;
+        const y = 130 + index * 46;
         const slot = this.add.container(x, y);
-        const bg = this.add.rectangle(0, 0, 190, 48, 0x050505, 1).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.8);
+        const bg = this.add.rectangle(0, 0, 402, 40, 0x050505, 1).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.8);
         const icon = this.add.image(10, 11, "sheet", this.uiFrames.blade).setOrigin(0).setScale(1.45).setTint(0x64748b);
         const label = new SpriteText(this, 40, 16, "EMPTY", {
           scale: 1,
           tint: 0x64748b,
         });
-        const hit = this.add.zone(0, 0, 190, 48).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 190, 48), Phaser.Geom.Rectangle.Contains);
+        const hit = this.add.zone(0, 0, 402, 40).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 402, 40), Phaser.Geom.Rectangle.Contains);
 
         slot.add([bg, icon, label, hit]);
-        slot.setSize(190, 48);
+        slot.setSize(402, 40);
         hit.on("pointerup", () => {
           if (!this.armoryDrag) {
             this.equipWeaponFromSlot(index);
@@ -988,7 +986,7 @@
         const count = this.state[unitKey] ?? 0;
         const col = index % 3;
         const row = Math.floor(index / 3);
-        const slot = this.add.container(col * 160, row * 88);
+        const slot = this.add.container(col * 182, row * 98);
         const icon = this.add.image(0, 0, "sheet", config.frame).setOrigin(0, 0).setScale(3.2).setTint(config.tint).setAlpha(count > 0 ? 1 : 0.35);
         const name = new SpriteText(this, 56, 4, config.name, {
           scale: 1,
@@ -1010,9 +1008,7 @@
         }
       });
 
-      this.soldierCountLabel.setText(
-        `ARMY ${total}`
-      );
+      this.soldierCountLabel.setText(`ARMY ${total}`);
     }
 
     scheduleUnitAnimation(slot, unitKey) {
@@ -1667,13 +1663,13 @@
 
         if (!weapon) {
           slot.icon.setFrame(this.uiFrames.blade).setTint(0x475569);
-          this.fitText(slot.label, "EMPTY", 138);
+          this.fitText(slot.label, "EMPTY", 348);
           slot.bg.setStrokeStyle(2, 0x1f2937, 0.8);
           return;
         }
 
         slot.icon.setFrame(weapon.icon).setTint(weapon.tint);
-        this.fitText(slot.label, `POWER +${weapon.bonus}`, 138);
+        this.fitText(slot.label, `POWER +${weapon.bonus}`, 348);
         slot.bg.setStrokeStyle(2, this.state.equippedWeapon?.id === weapon.id ? weapon.tint : 0x475569, 0.9);
       });
     }
