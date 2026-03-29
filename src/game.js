@@ -568,8 +568,8 @@
       this.tooltipTarget = target;
       this.tooltipProvider = provider;
       this.updateTooltipContent();
-      this.updateTooltipPosition(pointer);
       this.tooltip.setVisible(true);
+      this.updateTooltipPosition(pointer);
     }
 
     hideTooltip() {
@@ -623,7 +623,7 @@
       words.forEach((word) => {
         const next = current ? `${current} ${word}` : word;
 
-        if (!current || SpriteText.measureLine(this, next, 0.92, 1) <= maxWidth) {
+        if (!current || this.measureTooltipLine(next) <= maxWidth) {
           current = next;
           return;
         }
@@ -637,6 +637,16 @@
       }
 
       return lines;
+    }
+
+    measureTooltipLine(text) {
+      let width = 0;
+
+      for (const char of String(text ?? "").toUpperCase()) {
+        width += getGlyphAdvance(this, char, 0.92, 1);
+      }
+
+      return width;
     }
 
     updateTooltipPosition(pointer = this.input.activePointer) {
