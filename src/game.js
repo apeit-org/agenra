@@ -531,7 +531,7 @@
       this.tooltip.setDepth(1800);
       this.tooltip.setVisible(false);
 
-      this.tooltipBg = this.add.rectangle(0, 0, 520, 82, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x475569, 0.92);
+      this.tooltipBg = this.add.rectangle(0, 0, 420, 82, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x475569, 0.92);
       this.tooltipTitle = new SpriteText(this, 12, 10, "", {
         scale: 1.05,
         tint: 0xf8fafc,
@@ -587,12 +587,13 @@
         ? this.tooltipProvider()
         : this.tooltipProvider;
 
-      const wrappedLines = (content.lines ?? []).flatMap((line) => this.wrapTooltipText(line ?? "", 484));
+      const maxContentWidth = 484;
+      const wrappedLines = (content.lines ?? []).flatMap((line) => this.wrapTooltipText(line ?? "", maxContentWidth));
       const visibleLines = Math.min(this.tooltipLines.length, wrappedLines.length);
       const displayedLines = wrappedLines.slice(0, this.tooltipLines.length);
 
       this.tooltipTitle.setText(content.title ?? "");
-      this.fitText(this.tooltipTitle, content.title ?? "", 488);
+      this.fitText(this.tooltipTitle, content.title ?? "", maxContentWidth + 4);
 
       this.tooltipLines.forEach((line, index) => {
         const value = displayedLines[index] ?? "";
@@ -601,14 +602,19 @@
         if (value) {
           line.setScale(1);
           line.setText(value);
-          this.fitText(line, value, 488);
+          this.fitText(line, value, maxContentWidth + 4);
         } else {
           line.setText("");
         }
       });
 
+      const titleWidth = this.measureTooltipLine(content.title ?? "", 1.05);
+      const lineWidth = displayedLines.reduce((max, line) => Math.max(max, this.measureTooltipLine(line, 1)), 0);
+      const contentWidth = Math.max(titleWidth, lineWidth);
+      const panelWidth = Phaser.Math.Clamp(contentWidth + 28, 280, 520);
       const height = 48 + visibleLines * 20 + 16;
-      this.tooltipBg.width = 520;
+      this.tooltipBg.setSize(panelWidth, Math.max(76, height));
+      this.tooltipBg.width = panelWidth;
       this.tooltipBg.height = Math.max(76, height);
     }
 
@@ -640,11 +646,11 @@
       return lines;
     }
 
-    measureTooltipLine(text) {
+    measureTooltipLine(text, scale = 1) {
       let width = 0;
 
       for (const char of String(text ?? "").toUpperCase()) {
-        width += getGlyphAdvance(this, char, 1, 1);
+        width += getGlyphAdvance(this, char, scale, 1);
       }
 
       return width;

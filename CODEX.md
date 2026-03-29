@@ -53,6 +53,7 @@ Open `http://localhost:8000`.
 - Tooltip panels need generous width and wrapped sprite-font lines so long explanatory text stays inside the box.
 - Tooltip readability is better with near-full-size sprite-font body text and a wide panel; increase the box before shrinking the text.
 - Tooltip sizing should be driven by the wrapped content with enough available line slots; avoid small fixed-height assumptions.
+- Tooltip frame width should also follow the measured wrapped text so the outer border does not leave a large empty overhang.
 
 ## Working Notes
 
