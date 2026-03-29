@@ -1035,14 +1035,14 @@
 
       switch (unitKey) {
         case "militia":
-          this.spawnUnitEffect(frame(40, 5), baseX + 24, baseY + 8, 0xf8fafc, 1.55, {
+          this.spawnUnitEffect(frame(34, 5), baseX + 24, baseY + 8, 0xf8fafc, 1.55, {
             angle: -36,
             x: baseX + 64,
             y: baseY - 24,
           });
           break;
         case "archer":
-          this.spawnUnitEffect(this.uiFrames.bow, baseX + 18, baseY + 4, 0x93c5fd, 1.5, {
+          this.spawnUnitEffect(frame(41, 6), baseX + 18, baseY + 4, 0x93c5fd, 1.5, {
             x: baseX + 90,
             y: baseY - 6,
           });
@@ -1096,14 +1096,14 @@
             yoyo: true,
             ease: "Sine.easeOut",
           });
-          this.spawnUnitEffect(frame(25, 11), baseX + 44, baseY + 10, 0xfb7185, 1.15, {
+          this.spawnUnitEffect(frame(43, 5), baseX + 44, baseY + 10, 0xfb7185, 1.15, {
             x: baseX + 74,
             y: baseY + 4,
             scale: 1.45,
           });
           break;
         case "warlock":
-          this.spawnUnitEffect(this.uiFrames.skull, baseX + 30, baseY + 10, 0xa78bfa, 1.3, {
+          this.spawnUnitEffect(frame(38, 11), baseX + 30, baseY + 10, 0xa78bfa, 1.3, {
             x: baseX + 76,
             y: baseY - 18,
             scale: 1.85,
