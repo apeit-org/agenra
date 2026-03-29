@@ -147,6 +147,9 @@
         knight: 0,
         rogue: 0,
         mage: 0,
+        priest: 0,
+        berserker: 0,
+        warlock: 0,
         weaponLevel: 0,
         drumLevel: 0,
         contractLevel: 0,
@@ -184,6 +187,9 @@
         knight: { name: "KNIGHT", category: "ELITE", frame: frame(31, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9 },
         rogue: { name: "ROGUE", category: "FAST", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7 },
         mage: { name: "MAGE", category: "ARCANE", frame: frame(29, 9), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12 },
+        priest: { name: "PRIEST", category: "HOLY", frame: frame(30, 9), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15 },
+        berserker: { name: "BERSERKER", category: "RAGE", frame: frame(31, 2), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22 },
+        warlock: { name: "WARLOCK", category: "CURSE", frame: frame(30, 10), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28 },
       };
 
       this.monsterFamilies = [
@@ -276,6 +282,7 @@
       this.lootModalOpen = false;
       this.shopScroll = 0;
       this.soldierSprites = [];
+      this.unitAnimationTimers = [];
       this.shopButtons = [];
 
       this.createBackdrop();
@@ -416,9 +423,9 @@
 
     createCursor() {
       this.input.setDefaultCursor("none");
-      const cursorFrame = this.uiFrames.sword;
-      this.cursorSprite = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.22, 0.14).setAngle(-36).setScale(1.9).setTint(0xf8fafc).setDepth(2000);
-      this.cursorShadow = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.22, 0.14).setAngle(-36).setScale(2.05).setTint(0x0f172a).setAlpha(0.55).setDepth(1999);
+      const cursorFrame = this.uiFrames.blade;
+      this.cursorSprite = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.1, 0.08).setAngle(-22).setScale(2.3).setTint(0xf8fafc).setDepth(2000);
+      this.cursorShadow = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.1, 0.08).setAngle(-22).setScale(2.45).setTint(0x0f172a).setAlpha(0.55).setDepth(1999);
       this.input.on("gameout", () => {
         this.cursorSprite.setVisible(false);
         this.cursorShadow.setVisible(false);
@@ -493,7 +500,7 @@
 
       this.shopViewportTop = 140;
       this.shopViewportHeight = 720;
-      this.shopContentHeight = 1460;
+      this.shopContentHeight = 1860;
       this.shopContent = this.add.container(0, this.shopViewportTop);
       this.shopRoot.add(this.shopContent);
 
@@ -506,7 +513,12 @@
         tint: 0xe5e7eb,
       }));
 
-      this.shopContent.add(new SpriteText(this, 24, 640, "UPGRADES", {
+      this.shopContent.add(new SpriteText(this, 24, 976, "UPGRADES", {
+        scale: 1,
+        tint: 0xe5e7eb,
+      }));
+
+      this.shopContent.add(new SpriteText(this, 24, 1460, "ASCENSION", {
         scale: 1,
         tint: 0xe5e7eb,
       }));
@@ -603,9 +615,63 @@
           },
         },
         {
-          key: "blade",
+          key: "priest",
+          x: 20,
+          y: 590,
+          width: 430,
+          height: 96,
+          icon: this.unitConfigs.priest.frame,
+          tint: this.unitConfigs.priest.tint,
+          title: "PRIEST",
+          description: "HOLY FIRE",
+          cost: () => this.getUnitCost("priest"),
+          canBuy: () => this.state.gold >= this.getUnitCost("priest"),
+          onBuy: () => {
+            this.state.gold -= this.getUnitCost("priest");
+            this.state.priest += 1;
+            this.refreshArmy();
+          },
+        },
+        {
+          key: "berserker",
           x: 20,
           y: 702,
+          width: 430,
+          height: 96,
+          icon: this.unitConfigs.berserker.frame,
+          tint: this.unitConfigs.berserker.tint,
+          title: "BERSERKER",
+          description: "RAGE CLEAVE",
+          cost: () => this.getUnitCost("berserker"),
+          canBuy: () => this.state.gold >= this.getUnitCost("berserker"),
+          onBuy: () => {
+            this.state.gold -= this.getUnitCost("berserker");
+            this.state.berserker += 1;
+            this.refreshArmy();
+          },
+        },
+        {
+          key: "warlock",
+          x: 20,
+          y: 814,
+          width: 430,
+          height: 96,
+          icon: this.unitConfigs.warlock.frame,
+          tint: this.unitConfigs.warlock.tint,
+          title: "WARLOCK",
+          description: "CURSE BOLT",
+          cost: () => this.getUnitCost("warlock"),
+          canBuy: () => this.state.gold >= this.getUnitCost("warlock"),
+          onBuy: () => {
+            this.state.gold -= this.getUnitCost("warlock");
+            this.state.warlock += 1;
+            this.refreshArmy();
+          },
+        },
+        {
+          key: "blade",
+          x: 20,
+          y: 1008,
           width: 430,
           height: 96,
           icon: this.uiFrames.blade,
@@ -622,7 +688,7 @@
         {
           key: "drum",
           x: 20,
-          y: 814,
+          y: 1120,
           width: 430,
           height: 96,
           icon: this.uiFrames.drum,
@@ -639,7 +705,7 @@
         {
           key: "contract",
           x: 20,
-          y: 926,
+          y: 1232,
           width: 430,
           height: 96,
           icon: this.uiFrames.contract,
@@ -656,7 +722,7 @@
         {
           key: "banner",
           x: 20,
-          y: 1038,
+          y: 1344,
           width: 430,
           height: 96,
           icon: frame(40, 9),
@@ -673,7 +739,7 @@
         {
           key: "resurrection",
           x: 20,
-          y: 1150,
+          y: 1492,
           width: 430,
           height: 108,
           icon: frame(40, 1),
@@ -783,7 +849,7 @@
     }
 
     createInventoryPanel() {
-      this.inventoryPanel = this.add.container(20, 1278);
+      this.inventoryPanel = this.add.container(20, 1628);
       const panelBg = this.add.rectangle(0, 0, 430, 154, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
       const title = new SpriteText(this, 16, 10, "ARMORY", {
         scale: 1,
@@ -883,10 +949,12 @@
     }
 
     refreshArmy() {
+      this.unitAnimationTimers.forEach((timer) => timer.remove(false));
+      this.unitAnimationTimers = [];
       this.soldierZone.removeAll(true);
       this.soldierSprites = [];
 
-      const unitOrder = ["militia", "archer", "knight", "rogue", "mage"];
+      const unitOrder = ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock"];
       const total = this.getArmyTotal();
 
       unitOrder.forEach((unitKey, index) => {
@@ -910,13 +978,131 @@
         });
 
         slot.add([icon, name, number, category]);
+        slot.unitKey = unitKey;
+        slot.icon = icon;
         this.soldierZone.add(slot);
         this.soldierSprites.push(slot);
+
+        if (count > 0) {
+          this.scheduleUnitAnimation(slot, unitKey);
+        }
       });
 
       this.soldierCountLabel.setText(
         `ARMY ${total}`
       );
+    }
+
+    scheduleUnitAnimation(slot, unitKey) {
+      const timer = this.time.delayedCall(Phaser.Math.Between(900, 2400), () => {
+        if (!slot.active || (this.state[unitKey] ?? 0) <= 0) {
+          return;
+        }
+
+        this.playUnitAnimation(slot, unitKey);
+        this.scheduleUnitAnimation(slot, unitKey);
+      });
+
+      this.unitAnimationTimers.push(timer);
+    }
+
+    playUnitAnimation(slot, unitKey) {
+      const baseX = slot.x + 18;
+      const baseY = slot.y + 22;
+
+      switch (unitKey) {
+        case "militia":
+          this.spawnUnitEffect(this.uiFrames.blade, baseX + 30, baseY + 6, 0xf8fafc, 1.6, {
+            angle: -42,
+            x: baseX + 56,
+            y: baseY - 24,
+          });
+          break;
+        case "archer":
+          this.spawnUnitEffect(this.uiFrames.arrow, baseX + 18, baseY + 4, 0x93c5fd, 1.5, {
+            x: baseX + 90,
+            y: baseY - 6,
+          });
+          break;
+        case "knight":
+          this.tweens.add({
+            targets: slot.icon,
+            x: 8,
+            duration: 120,
+            yoyo: true,
+            ease: "Quad.easeOut",
+          });
+          this.spawnUnitEffect(frame(40, 10), baseX + 18, baseY + 12, 0xf8fafc, 1.35, {
+            scale: 1.7,
+          });
+          break;
+        case "rogue":
+          this.tweens.add({
+            targets: slot.icon,
+            alpha: 0.2,
+            duration: 90,
+            yoyo: true,
+          });
+          this.spawnUnitEffect(this.uiFrames.sword, baseX + 36, baseY - 6, 0xfca5a5, 1.4, {
+            angle: 24,
+            x: baseX + 64,
+            y: baseY - 20,
+          });
+          break;
+        case "mage":
+          this.spawnUnitEffect(this.uiFrames.crystal, baseX + 34, baseY + 2, 0xc084fc, 1.45, {
+            y: baseY - 36,
+            scale: 1.8,
+          });
+          break;
+        case "priest":
+          this.spawnUnitEffect(this.uiFrames.heart, baseX + 34, baseY + 6, 0xfef08a, 1.45, {
+            y: baseY - 34,
+            scale: 1.7,
+          });
+          break;
+        case "berserker":
+          this.tweens.add({
+            targets: slot.icon,
+            angle: -14,
+            scale: 3.45,
+            duration: 110,
+            yoyo: true,
+            ease: "Sine.easeOut",
+          });
+          this.spawnUnitEffect(frame(31, 11), baseX + 36, baseY + 6, 0xfb7185, 1.5, {
+            angle: -30,
+            x: baseX + 70,
+            y: baseY - 18,
+          });
+          break;
+        case "warlock":
+          this.spawnUnitEffect(frame(30, 10), baseX + 30, baseY + 8, 0xa78bfa, 1.55, {
+            x: baseX + 74,
+            y: baseY - 10,
+            scale: 1.95,
+          });
+          break;
+        default:
+          break;
+      }
+    }
+
+    spawnUnitEffect(frameId, x, y, tint, scale, target = {}) {
+      const effect = this.add.image(x, y, "sheet", frameId).setScale(scale).setTint(tint).setAlpha(0.95);
+      this.soldierZone.add(effect);
+
+      this.tweens.add({
+        targets: effect,
+        x: target.x ?? x,
+        y: target.y ?? y - 18,
+        angle: target.angle ?? 0,
+        alpha: 0,
+        scale: target.scale ?? scale + 0.35,
+        duration: 320,
+        ease: "Sine.easeOut",
+        onComplete: () => effect.destroy(),
+      });
     }
 
     createWeaponReward() {
@@ -1105,7 +1291,7 @@
     }
 
     getArmyTotal() {
-      return ["militia", "archer", "knight", "rogue", "mage"].reduce((sum, key) => sum + (this.state[key] ?? 0), 0);
+      return ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock"].reduce((sum, key) => sum + (this.state[key] ?? 0), 0);
     }
 
     getAttackInterval() {
@@ -1119,6 +1305,9 @@
         this.state.knight * (this.unitConfigs.knight.power + this.state.weaponLevel) +
         this.state.rogue * (this.unitConfigs.rogue.power + this.state.drumLevel * 0.8) +
         this.state.mage * (this.unitConfigs.mage.power + this.state.weaponLevel * 1.3) +
+        this.state.priest * (this.unitConfigs.priest.power + this.state.bannerLevel * 0.8 + this.state.contractLevel * 0.6) +
+        this.state.berserker * (this.unitConfigs.berserker.power + this.state.wave * 0.22) +
+        this.state.warlock * (this.unitConfigs.warlock.power + this.state.crystals * 1.6) +
         this.getArmyTotal() * this.state.weaponLevel * 0.8 +
         this.getEquippedWeaponBonus();
       const bossBonus = this.state.monster?.isBoss ? 1.08 : 1;
@@ -1355,6 +1544,9 @@
         this.state.knight,
         this.state.rogue,
         this.state.mage,
+        this.state.priest,
+        this.state.berserker,
+        this.state.warlock,
         this.state.weaponLevel,
         this.state.drumLevel,
         this.state.contractLevel,
@@ -1377,7 +1569,7 @@
       this.fitText(this.essenceLabel, `ESSENCE ${this.formatNumber(this.state.essence)}`, 112);
 
       this.shopButtons.forEach((button) => {
-        const isUnit = ["militia", "archer", "knight", "rogue", "mage"].includes(button.spec.key);
+        const isUnit = ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock"].includes(button.spec.key);
         const levelValue = isUnit
           ? (this.state[button.spec.key] ?? 0)
           : button.spec.key === "blade"
@@ -1474,6 +1666,9 @@
         knight: this.state.knight,
         rogue: this.state.rogue,
         mage: this.state.mage,
+        priest: this.state.priest,
+        berserker: this.state.berserker,
+        warlock: this.state.warlock,
         weaponLevel: this.state.weaponLevel,
         drumLevel: this.state.drumLevel,
         contractLevel: this.state.contractLevel,
@@ -1557,8 +1752,8 @@
       if (this.cursorSprite && this.cursorShadow) {
         this.cursorShadow.setPosition(pointer.worldX + 10, pointer.worldY + 8);
         this.cursorSprite.setPosition(pointer.worldX + 8, pointer.worldY + 6);
-        this.cursorSprite.setScale(pointer.isDown ? 1.65 : 1.9);
-        this.cursorShadow.setScale(pointer.isDown ? 1.8 : 2.05);
+        this.cursorSprite.setScale(pointer.isDown ? 2.05 : 2.3);
+        this.cursorShadow.setScale(pointer.isDown ? 2.2 : 2.45);
       }
 
       if (this.armoryDrag) {

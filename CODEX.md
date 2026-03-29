@@ -27,6 +27,8 @@ Open `http://localhost:8000`.
 - Fight rotating enemy families with boss waves.
 - Collect gold, crystals, weapons, and essence.
 - Use resurrection to reset progress for permanent damage scaling.
+- Unit roster now extends beyond the base five classes; the army panel and shop support a larger roster.
+- Ascension actions should live in their own section instead of being mixed into standard upgrades.
 
 ## Assets
 
@@ -44,5 +46,6 @@ Open `http://localhost:8000`.
 ## Working Notes
 
 - This is a plain static web project with no package manager or build step.
-- The current repo did not start as a git repository; initialize and branch from here.
+- The project is now a git repository on `main`.
 - If adding tooling later, keep the zero-build local workflow working unless there is a reason to change it.
+- Workflow rule: make a git commit before starting a new requested batch of edits.
