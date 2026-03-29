@@ -900,18 +900,18 @@
         const col = index % 2;
         const row = Math.floor(index / 2);
         const x = 14 + col * 204;
-        const y = 102 + row * 54;
+        const y = 102 + row * 60;
         const slot = this.add.container(x, y);
-        const bg = this.add.rectangle(0, 0, 190, 42, 0x050505, 1).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.8);
+        const bg = this.add.rectangle(0, 0, 190, 48, 0x050505, 1).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.8);
         const icon = this.add.image(10, 11, "sheet", this.uiFrames.blade).setOrigin(0).setScale(1.45).setTint(0x64748b);
-        const label = new SpriteText(this, 40, 13, "EMPTY", {
+        const label = new SpriteText(this, 40, 16, "EMPTY", {
           scale: 1,
           tint: 0x64748b,
         });
-        const hit = this.add.zone(0, 0, 190, 42).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 190, 42), Phaser.Geom.Rectangle.Contains);
+        const hit = this.add.zone(0, 0, 190, 48).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 190, 48), Phaser.Geom.Rectangle.Contains);
 
         slot.add([bg, icon, label, hit]);
-        slot.setSize(190, 42);
+        slot.setSize(190, 48);
         hit.on("pointerup", () => {
           if (!this.armoryDrag) {
             this.equipWeaponFromSlot(index);
@@ -988,7 +988,7 @@
         const count = this.state[unitKey] ?? 0;
         const col = index % 3;
         const row = Math.floor(index / 3);
-        const slot = this.add.container(col * 150, row * 100);
+        const slot = this.add.container(col * 160, row * 88);
         const icon = this.add.image(0, 0, "sheet", config.frame).setOrigin(0, 0).setScale(3.2).setTint(config.tint).setAlpha(count > 0 ? 1 : 0.35);
         const name = new SpriteText(this, 56, 4, config.name, {
           scale: 1,
@@ -998,12 +998,8 @@
           scale: 2,
           tint: count > 0 ? config.tint : 0x64748b,
         });
-        const category = new SpriteText(this, 56, 62, config.category, {
-          scale: 1,
-          tint: 0x94a3b8,
-        });
 
-        slot.add([icon, name, number, category]);
+        slot.add([icon, name, number]);
         slot.unitKey = unitKey;
         slot.icon = icon;
         this.soldierZone.add(slot);
@@ -1677,7 +1673,7 @@
         }
 
         slot.icon.setFrame(weapon.icon).setTint(weapon.tint);
-        this.fitText(slot.label, `${weapon.name} +${weapon.bonus}`, 138);
+        this.fitText(slot.label, `POWER +${weapon.bonus}`, 138);
         slot.bg.setStrokeStyle(2, this.state.equippedWeapon?.id === weapon.id ? weapon.tint : 0x475569, 0.9);
       });
     }
