@@ -1032,17 +1032,18 @@
     playUnitAnimation(slot, unitKey) {
       const baseX = slot.x + 18;
       const baseY = slot.y + 22;
+      const attackFrame = this.getUnitAttackFrame(unitKey);
 
       switch (unitKey) {
         case "militia":
-          this.spawnUnitEffect(frame(34, 5), baseX + 24, baseY + 8, 0xf8fafc, 1.55, {
+          this.spawnUnitEffect(attackFrame, baseX + 24, baseY + 8, 0xf8fafc, 1.55, {
             angle: -36,
             x: baseX + 64,
             y: baseY - 24,
           });
           break;
         case "archer":
-          this.spawnUnitEffect(frame(41, 6), baseX + 18, baseY + 4, 0x93c5fd, 1.5, {
+          this.spawnUnitEffect(attackFrame, baseX + 18, baseY + 4, 0x93c5fd, 1.5, {
             x: baseX + 90,
             y: baseY - 6,
           });
@@ -1055,7 +1056,7 @@
             yoyo: true,
             ease: "Quad.easeOut",
           });
-          this.spawnUnitEffect(this.uiFrames.sword, baseX + 18, baseY + 12, 0xf8fafc, 1.35, {
+          this.spawnUnitEffect(attackFrame, baseX + 18, baseY + 12, 0xf8fafc, 1.35, {
             scale: 1.7,
           });
           break;
@@ -1066,21 +1067,21 @@
             duration: 90,
             yoyo: true,
           });
-          this.spawnUnitEffect(this.uiFrames.blade, baseX + 36, baseY - 6, 0xfca5a5, 1.35, {
+          this.spawnUnitEffect(attackFrame, baseX + 36, baseY - 6, 0xfca5a5, 1.35, {
             angle: 24,
             x: baseX + 64,
             y: baseY - 20,
           });
           break;
         case "mage":
-          this.spawnUnitEffect(frame(35, 10), baseX + 30, baseY + 8, 0xc084fc, 1.35, {
+          this.spawnUnitEffect(attackFrame, baseX + 30, baseY + 8, 0xc084fc, 1.35, {
             x: baseX + 72,
             y: baseY - 28,
             scale: 1.75,
           });
           break;
         case "priest":
-          this.spawnUnitEffect(frame(26, 20), baseX + 28, baseY + 8, 0xfef08a, 1.35, {
+          this.spawnUnitEffect(attackFrame, baseX + 28, baseY + 8, 0xfef08a, 1.35, {
             x: baseX + 68,
             y: baseY - 30,
             scale: 1.7,
@@ -1096,14 +1097,14 @@
             yoyo: true,
             ease: "Sine.easeOut",
           });
-          this.spawnUnitEffect(frame(43, 5), baseX + 44, baseY + 10, 0xfb7185, 1.15, {
+          this.spawnUnitEffect(attackFrame, baseX + 44, baseY + 10, 0xfb7185, 1.15, {
             x: baseX + 74,
             y: baseY + 4,
             scale: 1.45,
           });
           break;
         case "warlock":
-          this.spawnUnitEffect(frame(38, 11), baseX + 30, baseY + 10, 0xa78bfa, 1.3, {
+          this.spawnUnitEffect(attackFrame, baseX + 30, baseY + 10, 0xa78bfa, 1.3, {
             x: baseX + 76,
             y: baseY - 18,
             scale: 1.85,
@@ -1117,7 +1118,7 @@
             yoyo: true,
             ease: "Sine.easeOut",
           });
-          this.spawnUnitEffect(this.uiFrames.sword, baseX + 26, baseY + 4, 0x7dd3fc, 1.55, {
+          this.spawnUnitEffect(attackFrame, baseX + 26, baseY + 4, 0x7dd3fc, 1.55, {
             angle: -24,
             x: baseX + 72,
             y: baseY - 20,
@@ -1144,6 +1145,22 @@
         ease: "Sine.easeOut",
         onComplete: () => effect.destroy(),
       });
+    }
+
+    getUnitAttackFrame(unitKey) {
+      const attackFrames = {
+        militia: frame(32, 3),
+        archer: frame(37, 5),
+        knight: frame(32, 7),
+        rogue: frame(34, 6),
+        mage: frame(29, 11),
+        priest: frame(27, 11),
+        berserker: frame(24, 11),
+        warlock: frame(34, 12),
+        paladin: frame(34, 8),
+      };
+
+      return attackFrames[unitKey] ?? this.uiFrames.sword;
     }
 
     createWeaponReward() {
@@ -1497,13 +1514,14 @@
 
     playUnitAttack(key, isBoss) {
       const slot = this.soldierSlotsByKey[key];
+      const attackFrame = this.getUnitAttackFrame(key);
 
       if (slot && (this.state[key] ?? 0) > 0) {
         this.playUnitAnimation(slot, key);
       }
 
       const slash = this.add
-        .image(850 + Phaser.Math.Between(-60, 40), 540 + Phaser.Math.Between(-50, 40), "sheet", this.uiFrames.sword)
+        .image(850 + Phaser.Math.Between(-60, 40), 540 + Phaser.Math.Between(-50, 40), "sheet", attackFrame)
         .setScale(isBoss ? 5.2 : 4.4)
         .setTint(isBoss ? 0xfbbf24 : 0xf8fafc)
         .setAngle(Phaser.Math.Between(-30, 30));
