@@ -578,7 +578,7 @@
         frequency: 820,
         endFrequency: 620,
         duration: 0.045,
-        volume: 0.028,
+        volume: 0.042,
         type: "square",
       });
     }
@@ -606,7 +606,7 @@
       this.playChipTone({
         ...tone,
         duration: isBoss ? 0.08 : 0.055,
-        volume: isBoss ? 0.034 : 0.02,
+        volume: isBoss ? 0.051 : 0.03,
       });
     }
 
