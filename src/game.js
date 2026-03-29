@@ -184,7 +184,7 @@
 
       this.unitConfigs = {
         militia: { name: "MILITIA", frame: frame(29, 0), tint: 0x86efac, baseCost: 20, growth: 1.35, power: 4, attackSpeed: 1.05 },
-        archer: { name: "ARCHER", frame: frame(31, 4), tint: 0x93c5fd, baseCost: 45, growth: 1.4, power: 5, attackSpeed: 0.92 },
+        archer: { name: "ARCHER", frame: frame(28, 1), tint: 0x93c5fd, baseCost: 45, growth: 1.4, power: 5, attackSpeed: 0.92 },
         knight: { name: "KNIGHT", frame: frame(28, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9, attackSpeed: 1.35 },
         rogue: { name: "ROGUE", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7, attackSpeed: 0.56 },
         mage: { name: "MAGE", frame: frame(28, 3), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12, attackSpeed: 1.2 },
