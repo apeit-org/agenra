@@ -1,0 +1,1606 @@
+(function () {
+  const GAME_WIDTH = 1760;
+  const GAME_HEIGHT = 980;
+  const TILE_SIZE = 16;
+  const SHEET_COLUMNS = 49;
+  const SAVE_KEY = "idle-legion-save-v2";
+  const SAVE_INTERVAL_MS = 5000;
+
+  const frame = (col, row) => row * SHEET_COLUMNS + col;
+
+  const FONT_FRAMES = (() => {
+    const map = {
+      " ": null,
+      ":": frame(45, 17),
+      ".": frame(46, 17),
+      "%": frame(47, 17),
+      "#": frame(35, 20),
+      "+": frame(36, 20),
+      "-": frame(37, 20),
+      X: frame(38, 20),
+      "/": frame(39, 20),
+      "=": frame(40, 20),
+      "@": frame(41, 20),
+      "!": frame(45, 21),
+      "?": frame(46, 21),
+      "$": frame(35, 16),
+    };
+
+    "0123456789".split("").forEach((char, index) => {
+      map[char] = frame(35 + index, 17);
+    });
+
+    "ABCDEFGHIJKLM".split("").forEach((char, index) => {
+      map[char] = frame(35 + index, 18);
+    });
+
+    "NOPQRSTUVWXYZ".split("").forEach((char, index) => {
+      map[char] = frame(35 + index, 19);
+    });
+
+    return map;
+  })();
+
+  class SpriteText extends Phaser.GameObjects.Container {
+    constructor(scene, x, y, text, options = {}) {
+      super(scene, x, y);
+      this.scene = scene;
+      this.scaleFactor = options.scale ?? 2;
+      this.glyphSpacing = options.spacing ?? 1;
+      this.tintColor = options.tint ?? 0xf8fafc;
+      this.align = options.align ?? "left";
+      this.text = "";
+      scene.add.existing(this);
+      this.setText(text);
+    }
+
+    setTintColor(tintColor) {
+      this.tintColor = tintColor;
+      this.iterate((child) => child.setTint(this.tintColor));
+      return this;
+    }
+
+    setText(nextText) {
+      const normalized = String(nextText ?? "").toUpperCase();
+
+      if (normalized === this.text) {
+        return this;
+      }
+
+      this.text = normalized;
+      this.removeAll(true);
+
+      const lines = normalized.split("\n");
+      const metrics = lines.map((line) => this.measureLine(line));
+      const widest = Math.max(...metrics, 0);
+
+      lines.forEach((line, lineIndex) => {
+        const lineWidth = metrics[lineIndex];
+        let cursorX = 0;
+
+        if (this.align === "center") {
+          cursorX = Math.floor((widest - lineWidth) / 2);
+        } else if (this.align === "right") {
+          cursorX = widest - lineWidth;
+        }
+
+        for (const char of line) {
+          if (char === " ") {
+            cursorX += Math.round((TILE_SIZE * 0.6 + this.glyphSpacing) * this.scaleFactor);
+            continue;
+          }
+
+          const glyphFrame = FONT_FRAMES[char] ?? FONT_FRAMES["?"];
+          const glyph = this.scene.add
+            .image(cursorX, lineIndex * TILE_SIZE * this.scaleFactor, "sheet", glyphFrame)
+            .setOrigin(0, 0)
+            .setScale(this.scaleFactor)
+            .setTint(this.tintColor);
+
+          this.add(glyph);
+          cursorX += Math.round((TILE_SIZE + this.glyphSpacing) * this.scaleFactor);
+        }
+      });
+
+      this.width = widest;
+      this.height = lines.length * TILE_SIZE * this.scaleFactor;
+
+      return this;
+    }
+
+    measureLine(line) {
+      let width = 0;
+
+      for (const char of line) {
+        width += char === " "
+          ? Math.round((TILE_SIZE * 0.6 + this.glyphSpacing) * this.scaleFactor)
+          : Math.round((TILE_SIZE + this.glyphSpacing) * this.scaleFactor);
+      }
+
+      return width;
+    }
+  }
+
+  class IdleLegionScene extends Phaser.Scene {
+    constructor() {
+      super("IdleLegionScene");
+      this.lastUiSnapshot = "";
+      this.lastSaveTime = 0;
+    }
+
+    preload() {
+      this.load.spritesheet("sheet", "./monochrome_packed.png", {
+        frameWidth: TILE_SIZE,
+        frameHeight: TILE_SIZE,
+      });
+    }
+
+    create() {
+      this.defaultState = {
+        gold: 30,
+        crystals: 0,
+        kills: 0,
+        wave: 1,
+        bestWave: 1,
+        militia: 1,
+        archer: 0,
+        knight: 0,
+        rogue: 0,
+        mage: 0,
+        weaponLevel: 0,
+        drumLevel: 0,
+        contractLevel: 0,
+        bannerLevel: 0,
+        essence: 0,
+        resurrections: 0,
+        inventory: [],
+        equippedWeapon: null,
+      };
+
+      const savedState = this.loadGame();
+
+      this.state = {
+        ...this.defaultState,
+        ...savedState,
+        monster: null,
+      };
+
+      this.unitFrames = {
+        soldiers: [
+          frame(29, 0),
+          frame(30, 0),
+          frame(31, 0),
+          frame(28, 1),
+          frame(29, 1),
+          frame(30, 1),
+          frame(31, 1),
+          frame(28, 2),
+        ],
+      };
+
+      this.unitConfigs = {
+        militia: { name: "MILITIA", category: "FRONT", frame: frame(29, 0), tint: 0x86efac, baseCost: 20, growth: 1.35, power: 4 },
+        archer: { name: "ARCHER", category: "RANGED", frame: frame(31, 4), tint: 0x93c5fd, baseCost: 45, growth: 1.4, power: 5 },
+        knight: { name: "KNIGHT", category: "ELITE", frame: frame(31, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9 },
+        rogue: { name: "ROGUE", category: "FAST", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7 },
+        mage: { name: "MAGE", category: "ARCANE", frame: frame(29, 9), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12 },
+      };
+
+      this.monsterFamilies = [
+        {
+          title: "SWARM",
+          names: ["SWARM BUG", "CAVE MITE", "VENOM NEST"],
+          frames: [frame(28, 5), frame(29, 5), frame(30, 5), frame(31, 5)],
+          tint: 0xf59e0b,
+          scale: 6.8,
+        },
+        {
+          title: "BONE",
+          names: ["BONE SCOUT", "WRAITH", "CRYPT KNIGHT"],
+          frames: [frame(28, 6), frame(29, 6), frame(30, 6), frame(31, 6)],
+          tint: 0xf8fafc,
+          scale: 7,
+        },
+        {
+          title: "BEAST",
+          names: ["ASH BOAR", "FANG STALKER", "RAVAGER"],
+          frames: [frame(28, 7), frame(29, 7), frame(30, 7), frame(31, 7)],
+          tint: 0xfb7185,
+          scale: 7.4,
+        },
+        {
+          title: "ABYSS",
+          names: ["MAW LEECH", "VOID CRAB", "IRON HUSK"],
+          frames: [frame(28, 8), frame(29, 8), frame(30, 8), frame(31, 8)],
+          tint: 0x60a5fa,
+          scale: 7.1,
+        },
+        {
+          title: "LORD",
+          names: ["HELL BARON", "BONE LORD", "FALLEN KING"],
+          frames: [frame(28, 10), frame(29, 10), frame(30, 10), frame(31, 10)],
+          tint: 0xf43f5e,
+          scale: 7.6,
+        },
+        {
+          title: "FROST",
+          names: ["FROST WOLF", "ICE SHADE", "GLACIER MAW", "RIME GIANT"],
+          frames: [frame(28, 11), frame(29, 11), frame(30, 11), frame(31, 11)],
+          tint: 0x67e8f9,
+          scale: 7.2,
+        },
+        {
+          title: "DUNE",
+          names: ["DUNE VIPER", "SAND REAVER", "SCARAB LORD", "SUN EATER"],
+          frames: [frame(28, 12), frame(29, 12), frame(30, 12), frame(31, 12)],
+          tint: 0xfbbf24,
+          scale: 7.25,
+        },
+        {
+          title: "SPORE",
+          names: ["SPORE HULK", "ROT BLOOM", "PLAGUE ROOT", "MIRE BITER"],
+          frames: [frame(28, 13), frame(29, 13), frame(30, 13), frame(31, 13)],
+          tint: 0x86efac,
+          scale: 7.15,
+        },
+        {
+          title: "STORM",
+          names: ["STATIC EEL", "THUNDER HOUND", "VOLT SHADE", "SKY BREAKER"],
+          frames: [frame(28, 14), frame(29, 14), frame(30, 14), frame(31, 14)],
+          tint: 0xa5b4fc,
+          scale: 7.35,
+        },
+      ];
+
+      this.uiFrames = {
+        coin: frame(35, 16),
+        sword: frame(30, 7),
+        drum: frame(43, 4),
+        skull: frame(44, 11),
+        recruit: frame(28, 0),
+        blade: frame(31, 7),
+        contract: frame(45, 16),
+        card: frame(48, 18),
+        cardAlt: frame(48, 17),
+        heart: frame(40, 10),
+        arrow: frame(31, 9),
+        save: frame(43, 3),
+        reset: frame(45, 3),
+        boss: frame(40, 1),
+        crystal: frame(39, 10),
+      };
+
+      this.attackTimer = 0;
+      this.pendingSpawn = null;
+      this.pendingChestReward = null;
+      this.lootModalOpen = false;
+      this.shopScroll = 0;
+      this.soldierSprites = [];
+      this.shopButtons = [];
+
+      this.createBackdrop();
+      this.createStage();
+      this.createHud();
+      this.createShop();
+      this.createLootModal();
+      this.createCursor();
+      this.spawnMonster();
+      this.refreshArmy();
+      this.refreshUi(true);
+
+      this.scale.on("resize", () => this.refreshUi(true));
+      this.events.on("shutdown", () => this.saveGame());
+      window.addEventListener("beforeunload", this.handleBeforeUnload);
+    }
+
+    handleBeforeUnload = () => {
+      this.saveGame();
+    };
+
+    createBackdrop() {
+      const floorFrames = [
+        frame(0, 0),
+        frame(1, 0),
+        frame(2, 0),
+        frame(3, 0),
+        frame(4, 0),
+        frame(5, 0),
+        frame(0, 1),
+        frame(1, 1),
+        frame(2, 1),
+        frame(4, 2),
+      ];
+
+      this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 1).setOrigin(0);
+
+      for (let y = 0; y < GAME_HEIGHT; y += 32) {
+        for (let x = 0; x < GAME_WIDTH; x += 32) {
+          const alpha = y < 220 ? 0.06 : y < 600 ? 0.045 : 0.03;
+          const bg = this.add
+            .image(x, y, "sheet", Phaser.Utils.Array.GetRandom(floorFrames))
+            .setOrigin(0, 0)
+            .setScale(2)
+            .setTint(0xffffff)
+            .setAlpha(alpha);
+
+          bg.angle = (x / 32 + y / 32) % 2 === 0 ? 0 : 90;
+        }
+      }
+
+      this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.82).setOrigin(0);
+      this.add.rectangle(0, 590, GAME_WIDTH, 310, 0x000000, 0.95).setOrigin(0);
+    }
+
+    createStage() {
+      this.add.rectangle(50, 150, 1160, 770, 0x020202, 0.9).setOrigin(0).setStrokeStyle(2, 0x374151, 0.55);
+      this.add.rectangle(68, 168, 1124, 734, 0x040404, 0.96).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.45);
+
+      this.stageLabel = new SpriteText(this, 102, 190, "AGENRA", {
+        scale: 2,
+        tint: 0xe5e7eb,
+      });
+
+      this.waveLabel = new SpriteText(this, 960, 190, "WAVE 1", {
+        scale: 2,
+        tint: 0xf8fafc,
+      });
+
+      this.enemyTag = new SpriteText(this, 964, 228, "", {
+        scale: 1,
+        tint: 0xf87171,
+      });
+
+      this.add.image(114, 260, "sheet", frame(15, 5)).setScale(4.5).setTint(0x16a34a).setAlpha(0.9);
+      this.add.image(1150, 260, "sheet", frame(15, 5)).setScale(4.5).setTint(0xdc2626).setAlpha(0.9).setFlipX(true);
+
+      this.soldierZone = this.add.container(130, 610);
+      this.soldierCountLabel = new SpriteText(this, 108, 848, "", {
+        scale: 1,
+        tint: 0x93c5fd,
+      });
+
+      this.enemyShadow = this.add.ellipse(900, 720, 320, 64, 0x000000, 0.5);
+      this.monsterSprite = this.add.image(900, 560, "sheet", frame(28, 5)).setScale(7).setTint(0xf8fafc);
+      this.monsterGlow = this.add.image(900, 560, "sheet", frame(28, 5)).setScale(7.5).setTint(0xef4444).setAlpha(0.08);
+
+      this.monsterName = new SpriteText(this, 640, 790, "", {
+        scale: 2,
+        tint: 0xfca5a5,
+      });
+
+      this.monsterHpLabel = new SpriteText(this, 640, 830, "", {
+        scale: 1,
+        tint: 0xf8fafc,
+      });
+
+      this.hpBarBack = this.add.rectangle(640, 864, 420, 24, 0x111111, 1).setOrigin(0);
+      this.hpBarFill = this.add.rectangle(644, 868, 412, 16, 0xef4444, 1).setOrigin(0);
+    }
+
+    createHud() {
+      this.hudPanel = this.add.container(60, 34);
+      this.hudPanel.add(this.add.rectangle(0, 0, 1140, 100, 0x020202, 0.96).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
+
+      const cards = [
+        { x: 18, width: 172, icon: this.uiFrames.coin, tint: 0xfacc15, key: "goldLabel" },
+        { x: 202, width: 172, icon: this.uiFrames.sword, tint: 0x93c5fd, key: "dpsLabel" },
+        { x: 386, width: 172, icon: this.uiFrames.skull, tint: 0xf87171, key: "killLabel" },
+        { x: 570, width: 172, icon: this.uiFrames.heart, tint: 0xf8fafc, key: "incomeLabel" },
+        { x: 754, width: 172, icon: this.uiFrames.crystal, tint: 0xc084fc, key: "crystalLabel" },
+        { x: 938, width: 184, icon: frame(40, 1), tint: 0xfbbf24, key: "essenceLabel" },
+      ];
+
+      cards.forEach((card) => {
+        this.hudPanel.add(this.add.rectangle(card.x, 14, card.width, 72, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.45));
+        this.hudPanel.add(this.add.image(card.x + card.width - 54, 20, "sheet", this.uiFrames.cardAlt).setOrigin(0).setScale(2).setTint(0x1f2937).setAlpha(0.5));
+        this.hudPanel.add(this.add.image(card.x + card.width - 42, 34, "sheet", this.uiFrames.card).setOrigin(0).setScale(1.4).setTint(card.tint).setAlpha(0.24));
+        this.hudPanel.add(this.add.image(card.x + 16, 24, "sheet", card.icon).setOrigin(0).setScale(2).setTint(card.tint));
+        this[card.key] = new SpriteText(this, card.x + 66, 32, "", {
+          scale: 1,
+          tint: 0xf8fafc,
+        });
+        this.hudPanel.add(this[card.key]);
+      });
+    }
+
+    fitText(label, text, maxWidth) {
+      label.setScale(1);
+      label.setText(text);
+
+      if (label.width > maxWidth) {
+        label.setScale(Math.max(0.58, maxWidth / label.width));
+      }
+
+      return label;
+    }
+
+    createCursor() {
+      this.input.setDefaultCursor("none");
+      const cursorFrame = this.uiFrames.sword;
+      this.cursorSprite = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.22, 0.14).setAngle(-36).setScale(1.9).setTint(0xf8fafc).setDepth(2000);
+      this.cursorShadow = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.22, 0.14).setAngle(-36).setScale(2.05).setTint(0x0f172a).setAlpha(0.55).setDepth(1999);
+      this.input.on("gameout", () => {
+        this.cursorSprite.setVisible(false);
+        this.cursorShadow.setVisible(false);
+      });
+      this.input.on("gameover", () => {
+        this.cursorSprite.setVisible(true);
+        this.cursorShadow.setVisible(true);
+      });
+    }
+
+    createShop() {
+      this.shopRoot = this.add.container(1230, 34);
+      this.shopRoot.add(this.add.rectangle(0, 0, 470, 886, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
+
+      const title = new SpriteText(this, 24, 20, "WAR CAMP", {
+        scale: 2,
+        tint: 0xf8fafc,
+      });
+      this.shopRoot.add(title);
+      this.shopRoot.add(this.add.image(368, 18, "sheet", this.uiFrames.card).setOrigin(0).setScale(2.6).setTint(0x111827).setAlpha(0.7));
+      this.shopRoot.add(this.add.image(380, 28, "sheet", this.uiFrames.arrow).setOrigin(0).setScale(2).setTint(0x93c5fd).setAlpha(0.8));
+
+      const subtitle = new SpriteText(this, 24, 62, "BUILD YOUR IDLE ARMY", {
+        scale: 1,
+        tint: 0x94a3b8,
+      });
+      this.shopRoot.add(subtitle);
+
+      this.saveStatusLabel = new SpriteText(this, 24, 100, "SAVE READY", {
+        scale: 1,
+        tint: 0x86efac,
+      });
+      this.shopRoot.add(this.saveStatusLabel);
+
+      const actionSpecs = [
+        {
+          key: "save-run",
+          x: 282,
+          y: 94,
+          width: 74,
+          icon: this.uiFrames.save,
+          tint: 0x86efac,
+          onClick: () => {
+            this.saveGame();
+            this.saveStatusLabel.setText("SAVE DONE");
+            this.time.delayedCall(1500, () => this.saveStatusLabel.setText("SAVE READY"));
+          },
+        },
+        {
+          key: "reset-run",
+          x: 368,
+          y: 94,
+          width: 74,
+          icon: this.uiFrames.reset,
+          tint: 0xf87171,
+          onClick: () => this.resetGame(),
+        },
+      ];
+
+      actionSpecs.forEach((spec) => {
+        const button = this.add.container(spec.x, spec.y);
+        const bg = this.add.rectangle(0, 0, spec.width, 42, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.75);
+        const icon = this.add.image(21, 11, "sheet", spec.icon).setOrigin(0).setScale(1.3).setTint(spec.tint);
+        const hit = this.add.zone(0, 0, spec.width, 42).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, spec.width, 42), Phaser.Geom.Rectangle.Contains);
+        button.add([bg, icon, hit]);
+        button.setSize(spec.width, 42);
+        hit.on("pointerdown", spec.onClick);
+        hit.on("pointerover", () => bg.setFillStyle(0x111111, 1));
+        hit.on("pointerout", () => bg.setFillStyle(0x090909, 1));
+        this.shopRoot.add(button);
+      });
+
+      this.shopViewportTop = 140;
+      this.shopViewportHeight = 720;
+      this.shopContentHeight = 1460;
+      this.shopContent = this.add.container(0, this.shopViewportTop);
+      this.shopRoot.add(this.shopContent);
+
+      const maskGraphics = this.make.graphics({ x: 0, y: 0, add: false });
+      maskGraphics.fillRect(1230 + 20, 34 + this.shopViewportTop, 430, this.shopViewportHeight);
+      this.shopContent.setMask(maskGraphics.createGeometryMask());
+
+      this.shopContent.add(new SpriteText(this, 24, 0, "UNITS", {
+        scale: 1,
+        tint: 0xe5e7eb,
+      }));
+
+      this.shopContent.add(new SpriteText(this, 24, 640, "UPGRADES", {
+        scale: 1,
+        tint: 0xe5e7eb,
+      }));
+
+      const buttonSpecs = [
+        {
+          key: "militia",
+          x: 20,
+          y: 30,
+          width: 430,
+          height: 96,
+          icon: this.unitConfigs.militia.frame,
+          tint: this.unitConfigs.militia.tint,
+          title: "MILITIA",
+          description: "FRONT CORE",
+          cost: () => this.getUnitCost("militia"),
+          canBuy: () => this.state.gold >= this.getUnitCost("militia"),
+          onBuy: () => {
+            this.state.gold -= this.getUnitCost("militia");
+            this.state.militia += 1;
+            this.refreshArmy();
+          },
+        },
+        {
+          key: "archer",
+          x: 20,
+          y: 142,
+          width: 430,
+          height: 96,
+          icon: this.unitConfigs.archer.frame,
+          tint: this.unitConfigs.archer.tint,
+          title: "ARCHER",
+          description: "RANGED VOLLEY",
+          cost: () => this.getUnitCost("archer"),
+          canBuy: () => this.state.gold >= this.getUnitCost("archer"),
+          onBuy: () => {
+            this.state.gold -= this.getUnitCost("archer");
+            this.state.archer += 1;
+            this.refreshArmy();
+          },
+        },
+        {
+          key: "knight",
+          x: 20,
+          y: 254,
+          width: 430,
+          height: 96,
+          icon: this.unitConfigs.knight.frame,
+          tint: this.unitConfigs.knight.tint,
+          title: "KNIGHT",
+          description: "ELITE WALL",
+          cost: () => this.getUnitCost("knight"),
+          canBuy: () => this.state.gold >= this.getUnitCost("knight"),
+          onBuy: () => {
+            this.state.gold -= this.getUnitCost("knight");
+            this.state.knight += 1;
+            this.refreshArmy();
+          },
+        },
+        {
+          key: "rogue",
+          x: 20,
+          y: 366,
+          width: 430,
+          height: 96,
+          icon: this.unitConfigs.rogue.frame,
+          tint: this.unitConfigs.rogue.tint,
+          title: "ROGUE",
+          description: "FAST BURST",
+          cost: () => this.getUnitCost("rogue"),
+          canBuy: () => this.state.gold >= this.getUnitCost("rogue"),
+          onBuy: () => {
+            this.state.gold -= this.getUnitCost("rogue");
+            this.state.rogue += 1;
+            this.refreshArmy();
+          },
+        },
+        {
+          key: "mage",
+          x: 20,
+          y: 478,
+          width: 430,
+          height: 96,
+          icon: this.unitConfigs.mage.frame,
+          tint: this.unitConfigs.mage.tint,
+          title: "MAGE",
+          description: "ARCANE BLAST",
+          cost: () => this.getUnitCost("mage"),
+          canBuy: () => this.state.gold >= this.getUnitCost("mage"),
+          onBuy: () => {
+            this.state.gold -= this.getUnitCost("mage");
+            this.state.mage += 1;
+            this.refreshArmy();
+          },
+        },
+        {
+          key: "blade",
+          x: 20,
+          y: 702,
+          width: 430,
+          height: 96,
+          icon: this.uiFrames.blade,
+          tint: 0x93c5fd,
+          title: "FORGE",
+          description: "ALL DMG UP",
+          cost: () => this.getWeaponCost(),
+          canBuy: () => this.state.gold >= this.getWeaponCost(),
+          onBuy: () => {
+            this.state.gold -= this.getWeaponCost();
+            this.state.weaponLevel += 1;
+          },
+        },
+        {
+          key: "drum",
+          x: 20,
+          y: 814,
+          width: 430,
+          height: 96,
+          icon: this.uiFrames.drum,
+          tint: 0xfca5a5,
+          title: "WAR DRUM",
+          description: "ATK SPEED",
+          cost: () => this.getDrumCost(),
+          canBuy: () => this.state.gold >= this.getDrumCost(),
+          onBuy: () => {
+            this.state.gold -= this.getDrumCost();
+            this.state.drumLevel += 1;
+          },
+        },
+        {
+          key: "contract",
+          x: 20,
+          y: 926,
+          width: 430,
+          height: 96,
+          icon: this.uiFrames.contract,
+          tint: 0xfcd34d,
+          title: "BOUNTY",
+          description: "MORE GOLD",
+          cost: () => this.getContractCost(),
+          canBuy: () => this.state.gold >= this.getContractCost(),
+          onBuy: () => {
+            this.state.gold -= this.getContractCost();
+            this.state.contractLevel += 1;
+          },
+        },
+        {
+          key: "banner",
+          x: 20,
+          y: 1038,
+          width: 430,
+          height: 96,
+          icon: frame(40, 9),
+          tint: 0x86efac,
+          title: "BANNER",
+          description: "FRONT BONUS",
+          cost: () => this.getBannerCost(),
+          canBuy: () => this.state.gold >= this.getBannerCost(),
+          onBuy: () => {
+            this.state.gold -= this.getBannerCost();
+            this.state.bannerLevel += 1;
+          },
+        },
+        {
+          key: "resurrection",
+          x: 20,
+          y: 1150,
+          width: 430,
+          height: 108,
+          icon: frame(40, 1),
+          tint: 0xfbbf24,
+          title: "RESURRECTION",
+          description: "RESET RUN FOR PERM DMG",
+          cost: () => this.getResurrectionGain(),
+          canBuy: () => this.getResurrectionGain() > 0,
+          onBuy: () => this.doResurrection(),
+        },
+      ];
+
+      buttonSpecs.forEach((spec) => {
+        const button = this.createShopButton(spec);
+        this.shopButtons.push(button);
+      });
+
+      this.createInventoryPanel();
+
+      this.input.on("wheel", (pointer, _objects, _dx, dy) => {
+        if (
+          pointer.worldX >= 1230 &&
+          pointer.worldX <= 1700 &&
+          pointer.worldY >= 34 + this.shopViewportTop &&
+          pointer.worldY <= 34 + this.shopViewportTop + this.shopViewportHeight
+        ) {
+          this.setShopScroll(this.shopScroll + dy * 0.35);
+        }
+      });
+    }
+
+    setShopScroll(nextScroll) {
+      const maxScroll = Math.max(0, this.shopContentHeight - this.shopViewportHeight);
+      this.shopScroll = Phaser.Math.Clamp(nextScroll, 0, maxScroll);
+      this.shopContent.y = this.shopViewportTop - this.shopScroll;
+    }
+
+    createShopButton(spec) {
+      const button = this.add.container(spec.x, spec.y);
+      const width = spec.width ?? 370;
+      const height = spec.height ?? 118;
+      const compact = width <= 190;
+      const bg = this.add.rectangle(0, 0, width, height, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
+      const strip = this.add.rectangle(0, 0, 12, height, spec.tint, 1).setOrigin(0).setAlpha(0.95);
+      const iconFrame = this.add
+        .image(compact ? 18 : 28, compact ? 16 : 22, "sheet", spec.icon)
+        .setOrigin(0)
+        .setScale(compact ? 1.8 : 2.2)
+        .setTint(spec.tint);
+      const title = new SpriteText(this, compact ? 62 : 84, compact ? 10 : 14, spec.title, {
+        scale: 1,
+        tint: 0xf8fafc,
+      });
+      const description = new SpriteText(this, compact ? 62 : 84, compact ? 28 : 44, spec.description, {
+        scale: 1,
+        tint: 0x94a3b8,
+      });
+      const level = new SpriteText(this, compact ? 62 : 84, compact ? 52 : 76, "", {
+        scale: 1,
+        tint: 0xcbd5e1,
+      });
+      const price = new SpriteText(this, compact ? 122 : 300, compact ? 52 : 76, "", {
+        scale: 1,
+        tint: 0xfacc15,
+      });
+      const hit = this.add.zone(0, 0, width, height).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, width, height), Phaser.Geom.Rectangle.Contains);
+
+      button.add([bg, strip, iconFrame, title, description, level, price, hit]);
+      button.setSize(width, height);
+
+      hit.on("pointerover", () => {
+        if (button.canBuy()) {
+          bg.setFillStyle(0x111111, 1);
+        }
+      });
+
+      hit.on("pointerout", () => {
+        this.syncButtonState(button);
+      });
+
+      hit.on("pointerdown", () => {
+        if (!button.canBuy()) {
+          return;
+        }
+
+        spec.onBuy();
+        this.flashButton(button, spec.tint);
+        this.saveGame();
+        this.refreshUi(true);
+      });
+
+      button.canBuy = spec.canBuy;
+      button.cost = spec.cost;
+      button.levelText = level;
+      button.priceText = price;
+      button.descriptionText = description;
+      button.bg = bg;
+      button.spec = spec;
+      button.strip = strip;
+      button.hit = hit;
+      button.widthValue = width;
+      button.heightValue = height;
+      button.compact = compact;
+      this.shopContent.add(button);
+
+      return button;
+    }
+
+    createInventoryPanel() {
+      this.inventoryPanel = this.add.container(20, 1278);
+      const panelBg = this.add.rectangle(0, 0, 430, 154, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
+      const title = new SpriteText(this, 16, 10, "ARMORY", {
+        scale: 1,
+        tint: 0xf8fafc,
+      });
+      const hint = new SpriteText(this, 16, 28, "CLICK TO EQUIP", {
+        scale: 1,
+        tint: 0x94a3b8,
+      });
+      this.sellDropLabel = new SpriteText(this, 236, 10, "DROP HERE TO SELL", {
+        scale: 1,
+        tint: 0xfca5a5,
+      });
+      this.sellZone = this.add.rectangle(236, 42, 178, 38, 0x150909, 1).setOrigin(0).setStrokeStyle(2, 0xf87171, 0.8);
+      this.sellZoneIcon = this.add.image(248, 51, "sheet", frame(44, 11)).setOrigin(0).setScale(1.25).setTint(0xf87171);
+      this.sellZoneText = new SpriteText(this, 274, 52, "SELL", {
+        scale: 1,
+        tint: 0xf87171,
+      });
+
+      this.inventorySlots = [];
+      this.inventoryPanel.add([panelBg, title, hint, this.sellZone, this.sellZoneIcon, this.sellZoneText, this.sellDropLabel]);
+
+      for (let index = 0; index < 4; index += 1) {
+        const x = 14 + index * 102;
+        const slot = this.add.container(x, 102);
+        const bg = this.add.rectangle(0, 0, 90, 38, 0x050505, 1).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.8);
+        const icon = this.add.image(8, 10, "sheet", this.uiFrames.blade).setOrigin(0).setScale(1.35).setTint(0x64748b);
+        const label = new SpriteText(this, 34, 12, "EMPTY", {
+          scale: 1,
+          tint: 0x64748b,
+        });
+        const hit = this.add.zone(0, 0, 90, 38).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 90, 38), Phaser.Geom.Rectangle.Contains);
+
+        slot.add([bg, icon, label, hit]);
+        slot.setSize(90, 38);
+        hit.on("pointerup", () => {
+          if (!this.armoryDrag) {
+            this.equipWeaponFromSlot(index);
+          }
+        });
+        hit.on("pointerover", () => bg.setFillStyle(0x111111, 1));
+        hit.on("pointerout", () => this.refreshInventoryUi());
+        hit.on("pointerdown", (pointer) => this.beginArmoryDrag(index, slot, pointer));
+
+        slot.bg = bg;
+        slot.icon = icon;
+        slot.label = label;
+        slot.homeX = x;
+        slot.homeY = 102;
+        this.inventorySlots.push(slot);
+        this.inventoryPanel.add(slot);
+      }
+
+      this.shopContent.add(this.inventoryPanel);
+    }
+
+    createLootModal() {
+      this.lootModal = this.add.container(0, 0);
+      this.lootModal.setDepth(1000);
+      this.lootModal.setVisible(false);
+
+      const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.7).setOrigin(0);
+      const panel = this.add.rectangle(480, 220, 640, 280, 0x020202, 0.98).setOrigin(0).setStrokeStyle(2, 0x475569, 0.8);
+      const title = new SpriteText(this, 550, 258, "BOSS CHEST", {
+        scale: 2,
+        tint: 0xfbbf24,
+      });
+      this.lootNameText = new SpriteText(this, 550, 322, "", {
+        scale: 1,
+        tint: 0xf8fafc,
+      });
+      this.lootStatText = new SpriteText(this, 550, 362, "", {
+        scale: 1,
+        tint: 0x93c5fd,
+      });
+      this.lootChestHint = new SpriteText(this, 550, 402, "CLAIM TO STORE OR EQUIP", {
+        scale: 1,
+        tint: 0x94a3b8,
+      });
+      this.lootIcon = this.add.image(508, 314, "sheet", this.uiFrames.blade).setOrigin(0).setScale(3.2).setTint(0xfbbf24);
+
+      const claimButton = this.add.container(706, 444);
+      const claimBg = this.add.rectangle(0, 0, 188, 44, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0xfbbf24, 0.8);
+      const claimLabel = new SpriteText(this, 28, 12, "CLAIM", {
+        scale: 1,
+        tint: 0xfbbf24,
+      });
+      const claimHit = this.add.zone(0, 0, 188, 44).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 188, 44), Phaser.Geom.Rectangle.Contains);
+      claimButton.add([claimBg, claimLabel, claimHit]);
+      claimButton.setSize(188, 44);
+      claimHit.on("pointerdown", () => this.claimChestReward());
+      claimHit.on("pointerover", () => claimBg.setFillStyle(0x151515, 1));
+      claimHit.on("pointerout", () => claimBg.setFillStyle(0x090909, 1));
+
+      this.lootModal.add([shade, panel, title, this.lootNameText, this.lootStatText, this.lootChestHint, this.lootIcon, claimButton]);
+    }
+
+    refreshArmy() {
+      this.soldierZone.removeAll(true);
+      this.soldierSprites = [];
+
+      const unitOrder = ["militia", "archer", "knight", "rogue", "mage"];
+      const total = this.getArmyTotal();
+
+      unitOrder.forEach((unitKey, index) => {
+        const config = this.unitConfigs[unitKey];
+        const count = this.state[unitKey] ?? 0;
+        const col = index % 3;
+        const row = Math.floor(index / 3);
+        const slot = this.add.container(col * 150, row * 108);
+        const icon = this.add.image(0, 0, "sheet", config.frame).setOrigin(0, 0).setScale(3.2).setTint(config.tint).setAlpha(count > 0 ? 1 : 0.35);
+        const name = new SpriteText(this, 56, 4, config.name, {
+          scale: 1,
+          tint: count > 0 ? 0xf8fafc : 0x64748b,
+        });
+        const number = new SpriteText(this, 56, 34, `${count}`, {
+          scale: 2,
+          tint: count > 0 ? config.tint : 0x64748b,
+        });
+        const category = new SpriteText(this, 56, 68, config.category, {
+          scale: 1,
+          tint: 0x94a3b8,
+        });
+
+        slot.add([icon, name, number, category]);
+        this.soldierZone.add(slot);
+        this.soldierSprites.push(slot);
+      });
+
+      this.soldierCountLabel.setText(
+        `ARMY ${total}`
+      );
+    }
+
+    createWeaponReward() {
+      const pool = [
+        { name: "IRON SWORD", icon: frame(31, 7), tint: 0xe2e8f0, min: 4, max: 8 },
+        { name: "HUNTER BOW", icon: frame(33, 6), tint: 0x93c5fd, min: 5, max: 9 },
+        { name: "MOON BLADE", icon: frame(31, 8), tint: 0xfbbf24, min: 7, max: 12 },
+        { name: "WAR AXE", icon: frame(31, 11), tint: 0xf87171, min: 8, max: 13 },
+      ];
+
+      const base = Phaser.Utils.Array.GetRandom(pool);
+      const bonus = Phaser.Math.Between(base.min, base.max) + Math.floor(this.state.wave / 5);
+
+      return {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: base.name,
+        icon: base.icon,
+        tint: base.tint,
+        bonus,
+      };
+    }
+
+    beginArmoryDrag(index, slot, pointer) {
+      if (!this.state.inventory[index]) {
+        return;
+      }
+
+      this.armoryDrag = {
+        index,
+        slot,
+        offsetX: pointer.worldX - (this.shopRoot.x + this.inventoryPanel.x + slot.x),
+        offsetY: pointer.worldY - (this.shopRoot.y + this.shopContent.y + this.inventoryPanel.y + slot.y),
+      };
+      slot.setDepth(50);
+      this.sellZone.setFillStyle(0x2a0d0d, 1);
+    }
+
+    finishArmoryDrag(pointer) {
+      if (!this.armoryDrag) {
+        return;
+      }
+
+      const { index, slot } = this.armoryDrag;
+      const sellBounds = new Phaser.Geom.Rectangle(
+        this.shopRoot.x + this.inventoryPanel.x + this.sellZone.x,
+        this.shopRoot.y + this.shopContent.y + this.inventoryPanel.y + this.sellZone.y,
+        this.sellZone.width,
+        this.sellZone.height
+      );
+
+      slot.x = slot.homeX;
+      slot.y = slot.homeY;
+      slot.setDepth(0);
+      this.sellZone.setFillStyle(0x150909, 1);
+
+      if (pointer && Phaser.Geom.Rectangle.Contains(sellBounds, pointer.worldX, pointer.worldY)) {
+        this.sellWeaponFromSlot(index);
+      }
+
+      this.armoryDrag = null;
+    }
+
+    getEquippedWeaponBonus() {
+      return this.state.equippedWeapon?.bonus ?? 0;
+    }
+
+    storeWeaponReward(weapon) {
+      this.state.inventory = [weapon, ...this.state.inventory].slice(0, 4);
+
+      if (!this.state.equippedWeapon || weapon.bonus > this.state.equippedWeapon.bonus) {
+        this.state.equippedWeapon = weapon;
+      }
+    }
+
+    equipWeaponFromSlot(index) {
+      const weapon = this.state.inventory[index];
+
+      if (!weapon) {
+        return;
+      }
+
+      this.state.equippedWeapon = weapon;
+      this.saveGame();
+      this.refreshUi(true);
+      this.spawnFloatingText(1180, 736, `EQUIP ${weapon.name}`, weapon.tint);
+    }
+
+    sellWeaponFromSlot(index) {
+      const weapon = this.state.inventory[index];
+
+      if (!weapon) {
+        return;
+      }
+
+      const sellValue = Math.max(10, weapon.bonus * 12);
+      this.state.gold += sellValue;
+      this.state.inventory.splice(index, 1);
+
+      if (this.state.equippedWeapon?.id === weapon.id) {
+        this.state.equippedWeapon = this.state.inventory[0] ?? null;
+      }
+
+      this.saveGame();
+      this.refreshUi(true);
+      this.spawnFloatingText(1280, 760, `+$${this.formatNumber(sellValue)}`, 0xf87171);
+    }
+
+    doResurrection() {
+      const gain = this.getResurrectionGain();
+
+      if (gain <= 0) {
+        return;
+      }
+
+      const essence = this.state.essence + gain;
+      const resurrections = this.state.resurrections + 1;
+
+      this.resetRunState({
+        essence,
+        resurrections,
+      });
+
+      this.saveStatusLabel.setText(`REBORN +${gain} ESSENCE`);
+      this.saveStatusLabel.setTintColor(0xfbbf24);
+      this.setShopScroll(0);
+      this.saveGame();
+      this.time.delayedCall(1800, () => {
+        this.saveStatusLabel.setText("SAVE READY");
+        this.saveStatusLabel.setTintColor(0x86efac);
+      });
+    }
+
+    openLootModal(reward) {
+      this.pendingChestReward = reward;
+      this.lootModalOpen = true;
+      this.lootModal.setVisible(true);
+      this.lootIcon.setFrame(reward.weapon.icon).setTint(reward.weapon.tint);
+      this.fitText(this.lootNameText, reward.weapon.name, 420);
+      this.fitText(this.lootStatText, `POWER +${reward.weapon.bonus}  GOLD +${this.formatNumber(reward.bonusGold)}`, 500);
+    }
+
+    claimChestReward() {
+      if (!this.pendingChestReward) {
+        return;
+      }
+
+      const reward = this.pendingChestReward;
+      this.state.gold += reward.bonusGold;
+      this.storeWeaponReward(reward.weapon);
+      this.pendingChestReward = null;
+      this.lootModalOpen = false;
+      this.lootModal.setVisible(false);
+      this.saveGame();
+      this.refreshUi(true);
+    }
+
+    getUnitCost(key) {
+      const config = this.unitConfigs[key];
+      const owned = this.state[key] ?? 0;
+      return Math.floor(config.baseCost * Math.pow(config.growth, owned));
+    }
+
+    getWeaponCost() {
+      return Math.floor(45 * Math.pow(1.72, this.state.weaponLevel));
+    }
+
+    getDrumCost() {
+      return Math.floor(80 * Math.pow(1.82, this.state.drumLevel));
+    }
+
+    getContractCost() {
+      return Math.floor(120 * Math.pow(1.92, this.state.contractLevel));
+    }
+
+    getBannerCost() {
+      return Math.floor(95 * Math.pow(1.82, this.state.bannerLevel));
+    }
+
+    getResurrectionGain() {
+      const waveLevel = Math.max(0, this.state.bestWave - 1);
+      return Math.floor(waveLevel / 5);
+    }
+
+    getPermanentDamageMultiplier() {
+      return 1 + this.state.essence * 0.1;
+    }
+
+    getArmyTotal() {
+      return ["militia", "archer", "knight", "rogue", "mage"].reduce((sum, key) => sum + (this.state[key] ?? 0), 0);
+    }
+
+    getAttackInterval() {
+      return Math.max(0.18, 1.12 * Math.pow(0.9, this.state.drumLevel));
+    }
+
+    getDamagePerSwing() {
+      const base =
+        this.state.militia * (this.unitConfigs.militia.power + this.state.bannerLevel) +
+        this.state.archer * this.unitConfigs.archer.power +
+        this.state.knight * (this.unitConfigs.knight.power + this.state.weaponLevel) +
+        this.state.rogue * (this.unitConfigs.rogue.power + this.state.drumLevel * 0.8) +
+        this.state.mage * (this.unitConfigs.mage.power + this.state.weaponLevel * 1.3) +
+        this.getArmyTotal() * this.state.weaponLevel * 0.8 +
+        this.getEquippedWeaponBonus();
+      const bossBonus = this.state.monster?.isBoss ? 1.08 : 1;
+      return Math.max(1, Math.floor(base * bossBonus * this.getPermanentDamageMultiplier()));
+    }
+
+    getDps() {
+      return this.getDamagePerSwing() / this.getAttackInterval();
+    }
+
+    getGoldPerKill(multiplier = 1) {
+      const base = 8 + this.state.wave * 3;
+      const contract = 1 + this.state.contractLevel * 0.22;
+      return Math.floor(base * contract * multiplier);
+    }
+
+    getMonsterDefinition(wave) {
+      const isBoss = wave % 10 === 0;
+      const family = this.monsterFamilies[Math.floor((wave - 1) / 3) % this.monsterFamilies.length];
+      const index = (wave - 1) % family.frames.length;
+      const name = isBoss
+        ? `${family.title} BOSS`
+        : family.names[(wave - 1) % family.names.length];
+      const baseHealth = Math.floor(36 * Math.pow(1.21, wave - 1));
+      const bossMultiplier = isBoss ? 6.5 : 1;
+
+      return {
+        name,
+        family: family.title,
+        frame: family.frames[index],
+        tint: family.tint,
+        scale: isBoss ? family.scale + 1.3 : family.scale,
+        health: Math.floor(baseHealth * bossMultiplier),
+        reward: this.getGoldPerKill(isBoss ? 5 : 1),
+        isBoss,
+      };
+    }
+
+    spawnMonster() {
+      const monster = this.getMonsterDefinition(this.state.wave);
+      this.state.bestWave = Math.max(this.state.bestWave, this.state.wave);
+      this.state.monster = {
+        ...monster,
+        maxHealth: monster.health,
+      };
+
+      this.monsterSprite
+        .setFrame(monster.frame)
+        .setScale(monster.scale)
+        .setAlpha(1)
+        .setTint(0xf8fafc);
+
+      this.monsterGlow
+        .setFrame(monster.frame)
+        .setScale(monster.scale + 0.4)
+        .setAlpha(monster.isBoss ? 0.18 : 0.08)
+        .setTint(monster.tint);
+
+      this.monsterName.setText(monster.name);
+      this.enemyTag.setText(monster.isBoss ? "BOSS WAVE" : `${monster.family} MOB`);
+      this.enemyTag.setTintColor(monster.isBoss ? 0xfbbf24 : monster.tint);
+      this.waveLabel.setText(`WAVE ${this.state.wave}`);
+      this.refreshMonsterUi();
+    }
+
+    refreshMonsterUi() {
+      const monster = this.state.monster;
+
+      if (!monster) {
+        return;
+      }
+
+      const ratio = Phaser.Math.Clamp(monster.health / monster.maxHealth, 0, 1);
+      this.hpBarFill.width = 412 * ratio;
+      this.hpBarFill.fillColor = monster.isBoss ? 0xf59e0b : 0xef4444;
+    }
+
+    attackMonster() {
+      const monster = this.state.monster;
+
+      if (!monster || monster.health <= 0 || this.getArmyTotal() <= 0) {
+        return;
+      }
+
+      const damage = this.getDamagePerSwing();
+      monster.health = Math.max(0, monster.health - damage);
+      this.refreshMonsterUi();
+      this.playAttackBurst(monster.isBoss);
+      this.spawnFloatingText(790, 410, `-${this.formatNumber(damage)}`, monster.isBoss ? 0xfbbf24 : 0xfca5a5);
+
+      this.tweens.add({
+        targets: this.monsterSprite,
+        x: 920,
+        y: 568,
+        duration: 80,
+        yoyo: true,
+        ease: "Quad.easeOut",
+      });
+
+      if (monster.health <= 0) {
+        this.onMonsterKilled();
+      }
+    }
+
+    playAttackBurst(isBoss) {
+      this.soldierSprites.forEach((soldier, index) => {
+        this.tweens.add({
+          targets: soldier,
+          x: soldier.x + 12 + (index % 2 === 0 ? 10 : -6),
+          duration: 90,
+          yoyo: true,
+          ease: "Sine.easeOut",
+        });
+      });
+
+      const slash = this.add
+        .image(850 + Phaser.Math.Between(-60, 40), 540 + Phaser.Math.Between(-50, 40), "sheet", this.uiFrames.sword)
+        .setScale(isBoss ? 5.2 : 4.4)
+        .setTint(isBoss ? 0xfbbf24 : 0xf8fafc)
+        .setAngle(Phaser.Math.Between(-30, 30));
+
+      this.tweens.add({
+        targets: slash,
+        alpha: 0,
+        scale: slash.scale + 1.4,
+        duration: 220,
+        onComplete: () => slash.destroy(),
+      });
+    }
+
+    onMonsterKilled() {
+      const reward = this.state.monster.reward;
+      const isBoss = this.state.monster.isBoss;
+
+      this.state.gold += reward;
+      this.state.kills += 1;
+      this.state.wave += 1;
+
+      if (this.state.kills % 8 === 0) {
+        this.state.crystals += 1;
+        this.spawnFloatingText(260, 124, "+1 CRYSTAL", 0xc084fc);
+      }
+
+      if (isBoss) {
+        this.state.crystals += 2;
+        this.spawnFloatingText(246, 164, "+2 BOSS CRYSTAL", 0xfbbf24);
+      }
+
+      this.spawnFloatingText(246, 124, `+$${this.formatNumber(reward)}`, 0xfacc15);
+
+      let chestReward = null;
+
+      if (isBoss) {
+        chestReward = {
+          weapon: this.createWeaponReward(),
+          bonusGold: Math.floor(reward * 0.5),
+        };
+      }
+
+      this.tweens.add({
+        targets: [this.monsterSprite, this.monsterGlow],
+        alpha: 0,
+        scale: this.monsterSprite.scale + 1.2,
+        duration: 280,
+        ease: "Cubic.easeIn",
+      });
+
+      this.saveGame();
+
+      this.pendingSpawn = this.time.delayedCall(500, () => {
+        this.spawnMonster();
+        if (chestReward) {
+          this.openLootModal(chestReward);
+        }
+        this.refreshUi(true);
+      });
+
+      this.refreshUi(true);
+    }
+
+    spawnFloatingText(x, y, text, tint) {
+      const floating = new SpriteText(this, x, y, text, {
+        scale: 1,
+        tint,
+      });
+
+      this.tweens.add({
+        targets: floating,
+        y: y - 42,
+        alpha: 0,
+        duration: 720,
+        ease: "Sine.easeOut",
+        onComplete: () => floating.destroy(),
+      });
+    }
+
+    syncButtonState(button) {
+      const enabled = button.canBuy();
+      button.bg.setFillStyle(enabled ? 0x090909 : 0x050505, 1);
+      button.bg.setStrokeStyle(2, enabled ? 0x475569 : 0x1f2937, 0.9);
+      button.strip.setAlpha(enabled ? 1 : 0.42);
+      button.alpha = enabled ? 1 : 0.68;
+    }
+
+    flashButton(button, tint) {
+      button.bg.setFillStyle(0x161616, 1);
+      this.tweens.add({
+        targets: button,
+        scaleX: 0.985,
+        scaleY: 0.985,
+        duration: 70,
+        yoyo: true,
+      });
+
+      const pulse = this.add.rectangle(button.x, button.y, button.widthValue, button.heightValue, tint, 0.16).setOrigin(0);
+      this.shopContent.add(pulse);
+      this.tweens.add({
+        targets: pulse,
+        alpha: 0,
+        duration: 260,
+        onComplete: () => pulse.destroy(),
+      });
+    }
+
+    refreshUi(force = false) {
+      const snapshot = [
+        this.state.gold,
+        this.state.crystals,
+        this.state.kills,
+        this.state.wave,
+        this.state.bestWave,
+        this.state.militia,
+        this.state.archer,
+        this.state.knight,
+        this.state.rogue,
+        this.state.mage,
+        this.state.weaponLevel,
+        this.state.drumLevel,
+        this.state.contractLevel,
+        this.state.bannerLevel,
+        this.state.essence,
+        this.state.resurrections,
+        this.state.monster?.health ?? 0,
+      ].join("|");
+
+      if (!force && snapshot === this.lastUiSnapshot) {
+        return;
+      }
+
+      this.lastUiSnapshot = snapshot;
+      this.fitText(this.goldLabel, `GOLD ${this.formatNumber(this.state.gold)}`, 102);
+      this.fitText(this.dpsLabel, `DPS ${this.formatNumber(this.getDps())}`, 102);
+      this.fitText(this.killLabel, `KILLS ${this.formatNumber(this.state.kills)}`, 102);
+      this.fitText(this.incomeLabel, `BOUNTY ${this.formatNumber(this.getGoldPerKill())}`, 102);
+      this.fitText(this.crystalLabel, `CRYSTAL ${this.formatNumber(this.state.crystals)}`, 102);
+      this.fitText(this.essenceLabel, `ESSENCE ${this.formatNumber(this.state.essence)}`, 112);
+
+      this.shopButtons.forEach((button) => {
+        const isUnit = ["militia", "archer", "knight", "rogue", "mage"].includes(button.spec.key);
+        const levelValue = isUnit
+          ? (this.state[button.spec.key] ?? 0)
+          : button.spec.key === "blade"
+            ? this.state.weaponLevel
+            : button.spec.key === "drum"
+              ? this.state.drumLevel
+              : button.spec.key === "contract"
+                ? this.state.contractLevel
+                : this.state.bannerLevel;
+
+        const levelLabel = isUnit ? "COUNT" : "LVL";
+        const descWidth = button.compact ? button.widthValue - 70 : button.widthValue - 100;
+        const levelWidth = button.compact ? 54 : 120;
+        const priceWidth = button.compact ? 48 : 100;
+        this.fitText(button.descriptionText, button.spec.description, descWidth);
+        this.fitText(
+          button.levelText,
+          button.spec.key === "resurrection"
+            ? `GAIN ${this.formatNumber(this.getResurrectionGain())}`
+            : `${levelLabel} ${this.formatNumber(levelValue)}`,
+          levelWidth
+        );
+        this.fitText(
+          button.priceText,
+          button.spec.key === "resurrection"
+            ? `BONUS ${Math.floor((this.getPermanentDamageMultiplier() - 1) * 100)}%`
+            : `$${this.formatNumber(button.cost())}`,
+          priceWidth
+        );
+        this.syncButtonState(button);
+      });
+
+      this.fitText(this.waveLabel, `WAVE ${this.state.wave}`, 220);
+      this.fitText(this.enemyTag, this.state.monster?.isBoss ? "BOSS WAVE" : `${this.state.monster?.family ?? ""} MOB`, 190);
+      this.fitText(this.monsterName, this.state.monster?.name ?? "", 420);
+      this.fitText(
+        this.monsterHpLabel,
+        `HP ${this.formatNumber(this.state.monster?.health ?? 0)} / ${this.formatNumber(this.state.monster?.maxHealth ?? 0)}`,
+        410
+      );
+
+      this.refreshInventoryUi();
+      this.refreshMonsterUi();
+    }
+
+    refreshInventoryUi() {
+      if (!this.inventorySlots) {
+        return;
+      }
+
+      this.inventorySlots.forEach((slot, index) => {
+        const weapon = this.state.inventory[index];
+
+        if (!weapon) {
+          slot.icon.setFrame(this.uiFrames.blade).setTint(0x475569);
+          this.fitText(slot.label, "EMPTY", 50);
+          slot.bg.setStrokeStyle(2, 0x1f2937, 0.8);
+          return;
+        }
+
+        slot.icon.setFrame(weapon.icon).setTint(weapon.tint);
+        this.fitText(slot.label, `+${weapon.bonus}`, 50);
+        slot.bg.setStrokeStyle(2, this.state.equippedWeapon?.id === weapon.id ? weapon.tint : 0x475569, 0.9);
+      });
+    }
+
+    formatNumber(value) {
+      const numeric = Number(value);
+
+      if (numeric < 1000) {
+        return `${Math.floor(numeric)}`;
+      }
+
+      if (numeric < 1000000) {
+        return `${(numeric / 1000).toFixed(numeric >= 100000 ? 0 : 1)}K`;
+      }
+
+      if (numeric < 1000000000) {
+        return `${(numeric / 1000000).toFixed(numeric >= 100000000 ? 0 : 1)}M`;
+      }
+
+      return `${(numeric / 1000000000).toFixed(1)}B`;
+    }
+
+    saveGame() {
+      const payload = {
+        gold: this.state.gold,
+        crystals: this.state.crystals,
+        kills: this.state.kills,
+        wave: this.state.wave,
+        bestWave: this.state.bestWave,
+        militia: this.state.militia,
+        archer: this.state.archer,
+        knight: this.state.knight,
+        rogue: this.state.rogue,
+        mage: this.state.mage,
+        weaponLevel: this.state.weaponLevel,
+        drumLevel: this.state.drumLevel,
+        contractLevel: this.state.contractLevel,
+        bannerLevel: this.state.bannerLevel,
+        essence: this.state.essence,
+        resurrections: this.state.resurrections,
+        inventory: this.state.inventory,
+        equippedWeapon: this.state.equippedWeapon,
+        savedAt: Date.now(),
+      };
+
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        this.lastSaveTime = payload.savedAt;
+      } catch (_) {
+        if (this.saveStatusLabel) {
+          this.saveStatusLabel.setText("SAVE BLOCKED");
+          this.saveStatusLabel.setTintColor(0xf87171);
+        }
+      }
+    }
+
+    loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+
+        if (!raw) {
+          return null;
+        }
+
+        const parsed = JSON.parse(raw);
+
+        if (parsed && typeof parsed === "object" && typeof parsed.soldiers === "number" && typeof parsed.militia !== "number") {
+          parsed.militia = parsed.soldiers;
+        }
+
+        return parsed && typeof parsed === "object" ? parsed : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    resetRunState(overrides = {}) {
+      this.state = {
+        ...this.defaultState,
+        ...overrides,
+        monster: null,
+      };
+
+      this.attackTimer = 0;
+      this.lastUiSnapshot = "";
+      this.pendingChestReward = null;
+      this.lootModalOpen = false;
+      this.lootModal.setVisible(false);
+
+      if (this.pendingSpawn) {
+        this.pendingSpawn.remove(false);
+        this.pendingSpawn = null;
+      }
+
+      this.refreshArmy();
+      this.spawnMonster();
+      this.refreshUi(true);
+    }
+
+    resetGame() {
+      localStorage.removeItem(SAVE_KEY);
+      this.resetRunState();
+      this.saveStatusLabel.setText("RUN RESET");
+      this.saveStatusLabel.setTintColor(0xf87171);
+      this.time.delayedCall(1500, () => {
+        this.saveStatusLabel.setText("SAVE READY");
+        this.saveStatusLabel.setTintColor(0x86efac);
+      });
+    }
+
+    update(_, delta) {
+      const dt = delta / 1000;
+      const pointer = this.input.activePointer;
+
+      if (this.cursorSprite && this.cursorShadow) {
+        this.cursorShadow.setPosition(pointer.worldX + 10, pointer.worldY + 8);
+        this.cursorSprite.setPosition(pointer.worldX + 8, pointer.worldY + 6);
+        this.cursorSprite.setScale(pointer.isDown ? 1.65 : 1.9);
+        this.cursorShadow.setScale(pointer.isDown ? 1.8 : 2.05);
+      }
+
+      if (this.armoryDrag) {
+        this.armoryDrag.slot.x = pointer.worldX - this.shopRoot.x - this.inventoryPanel.x - this.armoryDrag.offsetX;
+        this.armoryDrag.slot.y = pointer.worldY - this.shopRoot.y - this.shopContent.y - this.inventoryPanel.y - this.armoryDrag.offsetY;
+
+        if (!pointer.isDown) {
+          this.finishArmoryDrag(pointer);
+        }
+      }
+
+      if (this.lootModalOpen) {
+        return;
+      }
+
+      this.attackTimer += dt;
+
+      if (this.attackTimer >= this.getAttackInterval()) {
+        this.attackTimer = 0;
+        this.attackMonster();
+      }
+
+      if (this.time.now - this.lastSaveTime >= SAVE_INTERVAL_MS) {
+        this.saveGame();
+      }
+
+      this.monsterGlow.rotation += dt * 0.2;
+      this.refreshUi();
+    }
+  }
+
+  new Phaser.Game({
+    type: Phaser.AUTO,
+    width: GAME_WIDTH,
+    height: GAME_HEIGHT,
+    parent: "game-root",
+    backgroundColor: "#000000",
+    pixelArt: true,
+    scale: {
+      mode: Phaser.Scale.FIT,
+      autoCenter: Phaser.Scale.CENTER_BOTH,
+    },
+    scene: [IdleLegionScene],
+  });
+})();
