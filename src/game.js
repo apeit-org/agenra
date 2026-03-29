@@ -185,11 +185,11 @@
       this.unitConfigs = {
         militia: { name: "MILITIA", frame: frame(29, 0), tint: 0x86efac, baseCost: 20, growth: 1.35, power: 4, attackSpeed: 1.05 },
         archer: { name: "ARCHER", frame: frame(31, 4), tint: 0x93c5fd, baseCost: 45, growth: 1.4, power: 5, attackSpeed: 0.92 },
-        knight: { name: "KNIGHT", frame: frame(31, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9, attackSpeed: 1.35 },
+        knight: { name: "KNIGHT", frame: frame(30, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9, attackSpeed: 1.35 },
         rogue: { name: "ROGUE", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7, attackSpeed: 0.56 },
-        mage: { name: "MAGE", frame: frame(28, 4), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12, attackSpeed: 1.2 },
+        mage: { name: "MAGE", frame: frame(28, 3), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12, attackSpeed: 1.2 },
         priest: { name: "PRIEST", frame: frame(29, 4), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15, attackSpeed: 1.08 },
-        berserker: { name: "BERSERKER", frame: frame(31, 1), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22, attackSpeed: 0.74 },
+        berserker: { name: "BERSERKER", frame: frame(28, 4), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22, attackSpeed: 0.74 },
         warlock: { name: "WARLOCK", frame: frame(30, 4), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28, attackSpeed: 1.28 },
         paladin: { name: "PALADIN", frame: frame(31, 0), tint: 0x7dd3fc, baseCost: 920, growth: 1.84, power: 36, attackSpeed: 0.88 },
       };
@@ -257,6 +257,27 @@
           frames: [frame(35, 8), frame(36, 8), frame(37, 8), frame(38, 8)],
           tint: 0xa5b4fc,
           scale: 7.35,
+        },
+        {
+          title: "MARAUDER",
+          names: ["ROAD BRUTE", "FELL BANDIT", "SCARRED CUTTHROAT", "WAR CAMP HUNTER"],
+          frames: [frame(28, 3), frame(29, 3), frame(30, 3), frame(31, 3)],
+          tint: 0xfca5a5,
+          scale: 7.05,
+        },
+        {
+          title: "COVEN",
+          names: ["HEX WITCH", "ASH SEER", "GRAVE PRIEST", "MOON ORACLE"],
+          frames: [frame(28, 4), frame(29, 4), frame(30, 4), frame(31, 4)],
+          tint: 0xc084fc,
+          scale: 7.1,
+        },
+        {
+          title: "LEGION",
+          names: ["IRON VETERAN", "BANNER KNIGHT", "KEEP CAPTAIN", "MARCH LORD"],
+          frames: [frame(28, 0), frame(29, 0), frame(30, 0), frame(31, 0)],
+          tint: 0xe5e7eb,
+          scale: 7.2,
         },
       ];
 
