@@ -186,73 +186,73 @@
         archer: { name: "ARCHER", category: "RANGED", frame: frame(31, 4), tint: 0x93c5fd, baseCost: 45, growth: 1.4, power: 5 },
         knight: { name: "KNIGHT", category: "ELITE", frame: frame(31, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9 },
         rogue: { name: "ROGUE", category: "FAST", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7 },
-        mage: { name: "MAGE", category: "ARCANE", frame: frame(29, 9), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12 },
-        priest: { name: "PRIEST", category: "HOLY", frame: frame(30, 9), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15 },
+        mage: { name: "MAGE", category: "ARCANE", frame: frame(28, 4), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12 },
+        priest: { name: "PRIEST", category: "HOLY", frame: frame(29, 4), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15 },
         berserker: { name: "BERSERKER", category: "RAGE", frame: frame(31, 2), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22 },
-        warlock: { name: "WARLOCK", category: "CURSE", frame: frame(30, 10), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28 },
+        warlock: { name: "WARLOCK", category: "CURSE", frame: frame(30, 4), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28 },
       };
 
       this.monsterFamilies = [
         {
-          title: "SWARM",
-          names: ["SWARM BUG", "CAVE MITE", "VENOM NEST"],
-          frames: [frame(28, 5), frame(29, 5), frame(30, 5), frame(31, 5)],
+          title: "RAIDER",
+          names: ["RUST BLADE", "BANDIT EDGE", "IRON CUTTER", "HOLLOW SABRE"],
+          frames: [frame(35, 5), frame(36, 5), frame(37, 5), frame(38, 5)],
           tint: 0xf59e0b,
-          scale: 6.8,
+          scale: 6.9,
         },
         {
-          title: "BONE",
-          names: ["BONE SCOUT", "WRAITH", "CRYPT KNIGHT"],
-          frames: [frame(28, 6), frame(29, 6), frame(30, 6), frame(31, 6)],
+          title: "CRYPT",
+          names: ["GRAVE PIKE", "ASH LANCER", "TOMB HALBERD", "DREAD SPEAR"],
+          frames: [frame(39, 5), frame(40, 5), frame(41, 5), frame(42, 5)],
           tint: 0xf8fafc,
           scale: 7,
         },
         {
-          title: "BEAST",
-          names: ["ASH BOAR", "FANG STALKER", "RAVAGER"],
-          frames: [frame(28, 7), frame(29, 7), frame(30, 7), frame(31, 7)],
+          title: "WARDEN",
+          names: ["STEEL GUARD", "KEEP WARDEN", "SHIELD LORD", "GATE HUNTER"],
+          frames: [frame(35, 2), frame(36, 2), frame(37, 2), frame(38, 2)],
           tint: 0xfb7185,
-          scale: 7.4,
+          scale: 7.1,
         },
         {
-          title: "ABYSS",
-          names: ["MAW LEECH", "VOID CRAB", "IRON HUSK"],
-          frames: [frame(28, 8), frame(29, 8), frame(30, 8), frame(31, 8)],
+          title: "VOID",
+          names: ["VOID KNIFE", "NIGHT FALX", "ABYSS GLAIVE", "BLACK PIKE"],
+          frames: [frame(35, 6), frame(36, 6), frame(37, 6), frame(38, 6)],
           tint: 0x60a5fa,
           scale: 7.1,
         },
         {
-          title: "LORD",
-          names: ["HELL BARON", "BONE LORD", "FALLEN KING"],
-          frames: [frame(28, 10), frame(29, 10), frame(30, 10), frame(31, 10)],
+          title: "CROWN",
+          names: ["KINGSLAYER", "THRONE BREAKER", "CINDER HELM", "TYRANT EDGE"],
+          frames: [frame(39, 2), frame(40, 2), frame(41, 2), frame(42, 2)],
           tint: 0xf43f5e,
-          scale: 7.6,
+          scale: 7.3,
         },
         {
           title: "FROST",
-          names: ["FROST WOLF", "ICE SHADE", "GLACIER MAW", "RIME GIANT"],
-          frames: [frame(28, 11), frame(29, 11), frame(30, 11), frame(31, 11)],
+          names: ["RIME BOW", "ICE CUTLASS", "GLACIER BLADE", "WINTER PIKE"],
+          frames: [frame(39, 6), frame(40, 6), frame(41, 6), frame(42, 6)],
           tint: 0x67e8f9,
           scale: 7.2,
         },
         {
           title: "DUNE",
-          names: ["DUNE VIPER", "SAND REAVER", "SCARAB LORD", "SUN EATER"],
-          frames: [frame(28, 12), frame(29, 12), frame(30, 12), frame(31, 12)],
+          names: ["SAND SCIMITAR", "SUN SPEAR", "DUST AXE", "EMBER GLAIVE"],
+          frames: [frame(35, 7), frame(36, 7), frame(37, 7), frame(38, 7)],
           tint: 0xfbbf24,
           scale: 7.25,
         },
         {
-          title: "SPORE",
-          names: ["SPORE HULK", "ROT BLOOM", "PLAGUE ROOT", "MIRE BITER"],
-          frames: [frame(28, 13), frame(29, 13), frame(30, 13), frame(31, 13)],
+          title: "PLAGUE",
+          names: ["ROT DAGGER", "BLIGHT AXE", "VENOM PIKE", "GRIM BOW"],
+          frames: [frame(39, 7), frame(40, 7), frame(41, 7), frame(42, 7)],
           tint: 0x86efac,
           scale: 7.15,
         },
         {
           title: "STORM",
-          names: ["STATIC EEL", "THUNDER HOUND", "VOLT SHADE", "SKY BREAKER"],
-          frames: [frame(28, 14), frame(29, 14), frame(30, 14), frame(31, 14)],
+          names: ["VOLT LANCE", "SKY FALCHION", "THUNDER AXE", "TEMPEST BOW"],
+          frames: [frame(35, 8), frame(36, 8), frame(37, 8), frame(38, 8)],
           tint: 0xa5b4fc,
           scale: 7.35,
         },
@@ -260,18 +260,18 @@
 
       this.uiFrames = {
         coin: frame(35, 16),
-        sword: frame(30, 7),
+        sword: frame(35, 6),
         drum: frame(43, 4),
         skull: frame(44, 11),
         recruit: frame(28, 0),
-        blade: frame(31, 7),
-        moonBlade: frame(31, 8),
-        bow: frame(33, 6),
-        axe: frame(31, 11),
+        blade: frame(36, 6),
+        moonBlade: frame(37, 6),
+        bow: frame(40, 6),
+        axe: frame(41, 6),
         contract: frame(45, 16),
         card: frame(48, 18),
         cardAlt: frame(48, 17),
-        arrow: frame(31, 9),
+        arrow: frame(42, 6),
         save: frame(43, 3),
         reset: frame(45, 3),
         boss: frame(40, 1),
@@ -369,8 +369,8 @@
       });
 
       this.enemyShadow = this.add.ellipse(946, 744, 360, 70, 0x000000, 0.5);
-      this.monsterSprite = this.add.image(946, 578, "sheet", frame(28, 5)).setScale(7.3).setTint(0xf8fafc);
-      this.monsterGlow = this.add.image(946, 578, "sheet", frame(28, 5)).setScale(7.8).setTint(0xef4444).setAlpha(0.08);
+      this.monsterSprite = this.add.image(946, 578, "sheet", frame(35, 5)).setScale(7.3).setTint(0xf8fafc);
+      this.monsterGlow = this.add.image(946, 578, "sheet", frame(35, 5)).setScale(7.8).setTint(0xef4444).setAlpha(0.08);
 
       this.monsterName = new SpriteText(this, 668, 812, "", {
         scale: 2,
@@ -1074,7 +1074,7 @@
             yoyo: true,
             ease: "Sine.easeOut",
           });
-          this.spawnUnitEffect(frame(31, 11), baseX + 36, baseY + 6, 0xfb7185, 1.5, {
+          this.spawnUnitEffect(this.uiFrames.axe, baseX + 36, baseY + 6, 0xfb7185, 1.5, {
             angle: -30,
             x: baseX + 70,
             y: baseY - 18,
@@ -1112,10 +1112,10 @@
 
     createWeaponReward() {
       const pool = [
-        { name: "IRON SWORD", icon: frame(31, 7), tint: 0xe2e8f0, min: 4, max: 8 },
-        { name: "HUNTER BOW", icon: frame(33, 6), tint: 0x93c5fd, min: 5, max: 9 },
-        { name: "MOON BLADE", icon: frame(31, 8), tint: 0xfbbf24, min: 7, max: 12 },
-        { name: "WAR AXE", icon: frame(31, 11), tint: 0xf87171, min: 8, max: 13 },
+        { name: "IRON SWORD", icon: this.uiFrames.sword, tint: 0xe2e8f0, min: 4, max: 8 },
+        { name: "HUNTER BOW", icon: this.uiFrames.bow, tint: 0x93c5fd, min: 5, max: 9 },
+        { name: "MOON BLADE", icon: this.uiFrames.moonBlade, tint: 0xfbbf24, min: 7, max: 12 },
+        { name: "WAR AXE", icon: this.uiFrames.axe, tint: 0xf87171, min: 8, max: 13 },
       ];
 
       const base = Phaser.Utils.Array.GetRandom(pool);
