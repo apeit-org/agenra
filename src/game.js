@@ -531,14 +531,14 @@
       this.tooltip.setDepth(1800);
       this.tooltip.setVisible(false);
 
-      this.tooltipBg = this.add.rectangle(0, 0, 468, 82, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x475569, 0.92);
+      this.tooltipBg = this.add.rectangle(0, 0, 520, 82, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x475569, 0.92);
       this.tooltipTitle = new SpriteText(this, 12, 10, "", {
         scale: 1.05,
         tint: 0xf8fafc,
       });
       this.tooltipLines = [];
 
-      for (let index = 0; index < 6; index += 1) {
+      for (let index = 0; index < 10; index += 1) {
         const line = new SpriteText(this, 12, 38 + index * 20, "", {
           scale: 1,
           tint: index === 0 ? 0xcbd5e1 : 0x94a3b8,
@@ -587,27 +587,28 @@
         ? this.tooltipProvider()
         : this.tooltipProvider;
 
-      const wrappedLines = (content.lines ?? []).flatMap((line) => this.wrapTooltipText(line ?? "", 432)).slice(0, 6);
+      const wrappedLines = (content.lines ?? []).flatMap((line) => this.wrapTooltipText(line ?? "", 484));
+      const visibleLines = Math.min(this.tooltipLines.length, wrappedLines.length);
+      const displayedLines = wrappedLines.slice(0, this.tooltipLines.length);
 
       this.tooltipTitle.setText(content.title ?? "");
-      this.fitText(this.tooltipTitle, content.title ?? "", 436);
+      this.fitText(this.tooltipTitle, content.title ?? "", 488);
 
       this.tooltipLines.forEach((line, index) => {
-        const value = wrappedLines[index] ?? "";
+        const value = displayedLines[index] ?? "";
         line.y = 40 + index * 20;
         line.setVisible(Boolean(value));
         if (value) {
           line.setScale(1);
           line.setText(value);
-          this.fitText(line, value, 436);
+          this.fitText(line, value, 488);
         } else {
           line.setText("");
         }
       });
 
-      const visibleLines = wrappedLines.length;
       const height = 48 + visibleLines * 20 + 16;
-      this.tooltipBg.width = 468;
+      this.tooltipBg.width = 520;
       this.tooltipBg.height = Math.max(76, height);
     }
 
