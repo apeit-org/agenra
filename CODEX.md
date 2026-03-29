@@ -28,7 +28,9 @@ Open `http://localhost:8000`.
 - Collect gold, crystals, weapons, and essence.
 - Use resurrection to reset progress for permanent damage scaling.
 - Unit roster now extends beyond the base five classes; the army panel and shop support a larger roster.
+- The roster target is currently nine player units.
 - Ascension actions should live in their own section instead of being mixed into standard upgrades.
+- Animal sprites are allowed in the game only as enemies, not as UI/cursor/effect sprites.
 
 ## Assets
 
@@ -42,6 +44,7 @@ Open `http://localhost:8000`.
 - Auto-save interval: `5000` ms
 - The game uses sprite-sheet glyphs for HUD text instead of normal DOM fonts.
 - The page shell is simple static HTML/CSS with Phaser rendering into `#game-root`.
+- The stage also includes decorative NPC sprites for world flavor.
 
 ## Working Notes
 

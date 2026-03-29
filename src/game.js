@@ -150,6 +150,7 @@
         priest: 0,
         berserker: 0,
         warlock: 0,
+        paladin: 0,
         weaponLevel: 0,
         drumLevel: 0,
         contractLevel: 0,
@@ -190,41 +191,42 @@
         priest: { name: "PRIEST", category: "HOLY", frame: frame(29, 4), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15 },
         berserker: { name: "BERSERKER", category: "RAGE", frame: frame(31, 2), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22 },
         warlock: { name: "WARLOCK", category: "CURSE", frame: frame(30, 4), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28 },
+        paladin: { name: "PALADIN", category: "VOW", frame: frame(31, 3), tint: 0x7dd3fc, baseCost: 920, growth: 1.84, power: 36 },
       };
 
       this.monsterFamilies = [
         {
-          title: "RAIDER",
-          names: ["RUST BLADE", "BANDIT EDGE", "IRON CUTTER", "HOLLOW SABRE"],
-          frames: [frame(35, 5), frame(36, 5), frame(37, 5), frame(38, 5)],
+          title: "SWARM",
+          names: ["SWARM BUG", "CAVE MITE", "VENOM NEST", "BROOD HUNTER"],
+          frames: [frame(28, 5), frame(29, 5), frame(30, 5), frame(31, 5)],
           tint: 0xf59e0b,
           scale: 6.9,
         },
         {
-          title: "CRYPT",
-          names: ["GRAVE PIKE", "ASH LANCER", "TOMB HALBERD", "DREAD SPEAR"],
-          frames: [frame(39, 5), frame(40, 5), frame(41, 5), frame(42, 5)],
+          title: "BONE",
+          names: ["BONE SCOUT", "WRAITH", "CRYPT KNIGHT", "ASH HOUND"],
+          frames: [frame(28, 6), frame(29, 6), frame(30, 6), frame(31, 6)],
           tint: 0xf8fafc,
           scale: 7,
         },
         {
-          title: "WARDEN",
-          names: ["STEEL GUARD", "KEEP WARDEN", "SHIELD LORD", "GATE HUNTER"],
-          frames: [frame(35, 2), frame(36, 2), frame(37, 2), frame(38, 2)],
+          title: "BEAST",
+          names: ["ASH BOAR", "FANG STALKER", "RAVAGER", "MIRE BEAST"],
+          frames: [frame(28, 7), frame(29, 7), frame(30, 7), frame(31, 7)],
           tint: 0xfb7185,
-          scale: 7.1,
+          scale: 7.3,
         },
         {
-          title: "VOID",
-          names: ["VOID KNIFE", "NIGHT FALX", "ABYSS GLAIVE", "BLACK PIKE"],
-          frames: [frame(35, 6), frame(36, 6), frame(37, 6), frame(38, 6)],
+          title: "ABYSS",
+          names: ["MAW LEECH", "VOID CRAB", "IRON HUSK", "DEEP TERROR"],
+          frames: [frame(28, 8), frame(29, 8), frame(30, 8), frame(31, 8)],
           tint: 0x60a5fa,
           scale: 7.1,
         },
         {
-          title: "CROWN",
-          names: ["KINGSLAYER", "THRONE BREAKER", "CINDER HELM", "TYRANT EDGE"],
-          frames: [frame(39, 2), frame(40, 2), frame(41, 2), frame(42, 2)],
+          title: "RAIDER",
+          names: ["RUST BLADE", "BANDIT EDGE", "IRON CUTTER", "HOLLOW SABRE"],
+          frames: [frame(35, 5), frame(36, 5), frame(37, 5), frame(38, 5)],
           tint: 0xf43f5e,
           scale: 7.3,
         },
@@ -276,6 +278,7 @@
         reset: frame(45, 3),
         boss: frame(40, 1),
         crystal: frame(39, 10),
+        banner: frame(39, 2),
       };
 
       this.attackTimer = 0;
@@ -341,26 +344,26 @@
     }
 
     createStage() {
-      this.add.rectangle(36, 138, 1228, 796, 0x020202, 0.9).setOrigin(0).setStrokeStyle(2, 0x374151, 0.55);
-      this.add.rectangle(54, 156, 1192, 760, 0x040404, 0.96).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.45);
+      this.add.rectangle(36, 138, 1182, 796, 0x020202, 0.9).setOrigin(0).setStrokeStyle(2, 0x374151, 0.55);
+      this.add.rectangle(54, 156, 1146, 760, 0x040404, 0.96).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.45);
 
       this.stageLabel = new SpriteText(this, 92, 180, "AGENRA", {
         scale: 2,
         tint: 0xe5e7eb,
       });
 
-      this.waveLabel = new SpriteText(this, 1020, 180, "WAVE 1", {
+      this.waveLabel = new SpriteText(this, 968, 180, "WAVE 1", {
         scale: 2,
         tint: 0xf8fafc,
       });
 
-      this.enemyTag = new SpriteText(this, 1024, 220, "", {
+      this.enemyTag = new SpriteText(this, 972, 220, "", {
         scale: 1,
         tint: 0xf87171,
       });
 
       this.add.image(98, 242, "sheet", frame(15, 5)).setScale(4.8).setTint(0x16a34a).setAlpha(0.9);
-      this.add.image(1198, 242, "sheet", frame(15, 5)).setScale(4.8).setTint(0xdc2626).setAlpha(0.9).setFlipX(true);
+      this.add.image(1154, 242, "sheet", frame(15, 5)).setScale(4.8).setTint(0xdc2626).setAlpha(0.9).setFlipX(true);
 
       this.soldierZone = this.add.container(102, 622);
       this.soldierCountLabel = new SpriteText(this, 96, 870, "", {
@@ -368,35 +371,50 @@
         tint: 0x93c5fd,
       });
 
-      this.enemyShadow = this.add.ellipse(946, 744, 360, 70, 0x000000, 0.5);
-      this.monsterSprite = this.add.image(946, 578, "sheet", frame(35, 5)).setScale(7.3).setTint(0xf8fafc);
-      this.monsterGlow = this.add.image(946, 578, "sheet", frame(35, 5)).setScale(7.8).setTint(0xef4444).setAlpha(0.08);
+      this.enemyShadow = this.add.ellipse(896, 744, 336, 70, 0x000000, 0.5);
+      this.monsterSprite = this.add.image(896, 578, "sheet", frame(28, 5)).setScale(7.1).setTint(0xf8fafc);
+      this.monsterGlow = this.add.image(896, 578, "sheet", frame(28, 5)).setScale(7.6).setTint(0xef4444).setAlpha(0.08);
 
-      this.monsterName = new SpriteText(this, 668, 812, "", {
+      this.monsterName = new SpriteText(this, 620, 812, "", {
         scale: 2,
         tint: 0xfca5a5,
       });
 
-      this.monsterHpLabel = new SpriteText(this, 668, 852, "", {
+      this.monsterHpLabel = new SpriteText(this, 620, 852, "", {
         scale: 1,
         tint: 0xf8fafc,
       });
 
-      this.hpBarBack = this.add.rectangle(668, 886, 468, 24, 0x111111, 1).setOrigin(0);
-      this.hpBarFill = this.add.rectangle(672, 890, 460, 16, 0xef4444, 1).setOrigin(0);
+      this.hpBarBack = this.add.rectangle(620, 886, 432, 24, 0x111111, 1).setOrigin(0);
+      this.hpBarFill = this.add.rectangle(624, 890, 424, 16, 0xef4444, 1).setOrigin(0);
+
+      this.npcGroup = this.add.container(0, 0);
+      const npcSpecs = [
+        { x: 138, y: 760, frame: frame(28, 3), tint: 0x93c5fd, name: "SCOUT" },
+        { x: 220, y: 772, frame: frame(29, 3), tint: 0xfbbf24, name: "SMITH" },
+        { x: 1090, y: 768, frame: frame(30, 3), tint: 0x86efac, name: "TRADER" },
+      ];
+
+      npcSpecs.forEach((npc) => {
+        this.npcGroup.add(this.add.image(npc.x, npc.y, "sheet", npc.frame).setScale(3.6).setTint(npc.tint).setAlpha(0.88));
+        this.npcGroup.add(new SpriteText(this, npc.x - 30, npc.y + 42, npc.name, {
+          scale: 1,
+          tint: npc.tint,
+        }));
+      });
     }
 
     createHud() {
       this.hudPanel = this.add.container(42, 26);
-      this.hudPanel.add(this.add.rectangle(0, 0, 1218, 100, 0x020202, 0.96).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
+      this.hudPanel.add(this.add.rectangle(0, 0, 1172, 100, 0x020202, 0.96).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
 
       const cards = [
-        { x: 18, width: 184, icon: this.uiFrames.coin, tint: 0xfacc15, key: "goldLabel" },
-        { x: 216, width: 184, icon: this.uiFrames.blade, tint: 0x93c5fd, key: "dpsLabel" },
-        { x: 414, width: 184, icon: this.uiFrames.axe, tint: 0xf87171, key: "killLabel" },
-        { x: 612, width: 184, icon: this.uiFrames.bow, tint: 0xf8fafc, key: "incomeLabel" },
-        { x: 810, width: 184, icon: this.uiFrames.arrow, tint: 0xc084fc, key: "crystalLabel" },
-        { x: 1008, width: 184, icon: this.uiFrames.moonBlade, tint: 0xfbbf24, key: "essenceLabel" },
+        { x: 16, width: 176, icon: this.uiFrames.coin, tint: 0xfacc15, key: "goldLabel" },
+        { x: 208, width: 176, icon: this.uiFrames.sword, tint: 0x93c5fd, key: "dpsLabel" },
+        { x: 400, width: 176, icon: this.uiFrames.axe, tint: 0xf87171, key: "killLabel" },
+        { x: 592, width: 176, icon: this.uiFrames.coin, tint: 0xf8fafc, key: "incomeLabel" },
+        { x: 784, width: 176, icon: this.uiFrames.crystal, tint: 0xc084fc, key: "crystalLabel" },
+        { x: 976, width: 176, icon: this.uiFrames.moonBlade, tint: 0xfbbf24, key: "essenceLabel" },
       ];
 
       cards.forEach((card) => {
@@ -425,9 +443,9 @@
 
     createCursor() {
       this.input.setDefaultCursor("none");
-      const cursorFrame = this.uiFrames.moonBlade;
-      this.cursorSprite = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.04, 0.05).setAngle(-10).setScale(2.6).setTint(0xf8fafc).setDepth(2000);
-      this.cursorShadow = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.04, 0.05).setAngle(-10).setScale(2.76).setTint(0x0f172a).setAlpha(0.55).setDepth(1999);
+      const cursorFrame = this.uiFrames.sword;
+      this.cursorSprite = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.1, 0.08).setAngle(-28).setScale(2.55).setTint(0xf8fafc).setDepth(2000);
+      this.cursorShadow = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.1, 0.08).setAngle(-28).setScale(2.7).setTint(0x0f172a).setAlpha(0.55).setDepth(1999);
       this.input.on("gameout", () => {
         this.cursorSprite.setVisible(false);
         this.cursorShadow.setVisible(false);
@@ -439,7 +457,7 @@
     }
 
     createShop() {
-      this.shopRoot = this.add.container(1230, 34);
+      this.shopRoot = this.add.container(1250, 34);
       this.shopRoot.add(this.add.rectangle(0, 0, 470, 886, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
 
       const title = new SpriteText(this, 24, 20, "WAR CAMP", {
@@ -502,12 +520,12 @@
 
       this.shopViewportTop = 140;
       this.shopViewportHeight = 720;
-      this.shopContentHeight = 1860;
+      this.shopContentHeight = 2010;
       this.shopContent = this.add.container(0, this.shopViewportTop);
       this.shopRoot.add(this.shopContent);
 
       const maskGraphics = this.make.graphics({ x: 0, y: 0, add: false });
-      maskGraphics.fillRect(1230 + 20, 34 + this.shopViewportTop, 430, this.shopViewportHeight);
+      maskGraphics.fillRect(1250 + 20, 34 + this.shopViewportTop, 430, this.shopViewportHeight);
       this.shopContent.setMask(maskGraphics.createGeometryMask());
 
       this.shopContent.add(new SpriteText(this, 24, 0, "UNITS", {
@@ -515,12 +533,12 @@
         tint: 0xe5e7eb,
       }));
 
-      this.shopContent.add(new SpriteText(this, 24, 976, "UPGRADES", {
+      this.shopContent.add(new SpriteText(this, 24, 1088, "UPGRADES", {
         scale: 1,
         tint: 0xe5e7eb,
       }));
 
-      this.shopContent.add(new SpriteText(this, 24, 1460, "ASCENSION", {
+      this.shopContent.add(new SpriteText(this, 24, 1572, "ASCENSION", {
         scale: 1,
         tint: 0xe5e7eb,
       }));
@@ -671,12 +689,30 @@
           },
         },
         {
-          key: "blade",
+          key: "paladin",
           x: 20,
-          y: 1008,
+          y: 926,
           width: 430,
           height: 96,
-          icon: this.uiFrames.blade,
+          icon: this.unitConfigs.paladin.frame,
+          tint: this.unitConfigs.paladin.tint,
+          title: "PALADIN",
+          description: "VOW STRIKE",
+          cost: () => this.getUnitCost("paladin"),
+          canBuy: () => this.state.gold >= this.getUnitCost("paladin"),
+          onBuy: () => {
+            this.state.gold -= this.getUnitCost("paladin");
+            this.state.paladin += 1;
+            this.refreshArmy();
+          },
+        },
+        {
+          key: "blade",
+          x: 20,
+          y: 1120,
+          width: 430,
+          height: 96,
+          icon: this.uiFrames.sword,
           tint: 0x93c5fd,
           title: "FORGE",
           description: "ALL DMG UP",
@@ -690,7 +726,7 @@
         {
           key: "drum",
           x: 20,
-          y: 1120,
+          y: 1232,
           width: 430,
           height: 96,
           icon: this.uiFrames.drum,
@@ -707,10 +743,10 @@
         {
           key: "contract",
           x: 20,
-          y: 1232,
+          y: 1344,
           width: 430,
           height: 96,
-          icon: this.uiFrames.contract,
+          icon: this.uiFrames.coin,
           tint: 0xfcd34d,
           title: "BOUNTY",
           description: "MORE GOLD",
@@ -724,10 +760,10 @@
         {
           key: "banner",
           x: 20,
-          y: 1344,
+          y: 1456,
           width: 430,
           height: 96,
-          icon: frame(40, 9),
+          icon: this.uiFrames.banner,
           tint: 0x86efac,
           title: "BANNER",
           description: "FRONT BONUS",
@@ -741,7 +777,7 @@
         {
           key: "resurrection",
           x: 20,
-          y: 1492,
+          y: 1604,
           width: 430,
           height: 108,
           icon: frame(40, 1),
@@ -851,7 +887,7 @@
     }
 
     createInventoryPanel() {
-      this.inventoryPanel = this.add.container(20, 1628);
+      this.inventoryPanel = this.add.container(20, 1740);
       const panelBg = this.add.rectangle(0, 0, 430, 154, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
       const title = new SpriteText(this, 16, 10, "ARMORY", {
         scale: 1,
@@ -956,7 +992,7 @@
       this.soldierZone.removeAll(true);
       this.soldierSprites = [];
 
-      const unitOrder = ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock"];
+      const unitOrder = ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock", "paladin"];
       const total = this.getArmyTotal();
 
       unitOrder.forEach((unitKey, index) => {
@@ -1086,6 +1122,21 @@
             x: baseX + 74,
             y: baseY - 10,
             scale: 1.95,
+          });
+          break;
+        case "paladin":
+          this.tweens.add({
+            targets: slot.icon,
+            y: -4,
+            duration: 120,
+            yoyo: true,
+            ease: "Sine.easeOut",
+          });
+          this.spawnUnitEffect(this.uiFrames.sword, baseX + 26, baseY + 4, 0x7dd3fc, 1.55, {
+            angle: -24,
+            x: baseX + 72,
+            y: baseY - 20,
+            scale: 1.9,
           });
           break;
         default:
@@ -1296,7 +1347,7 @@
     }
 
     getArmyTotal() {
-      return ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock"].reduce((sum, key) => sum + (this.state[key] ?? 0), 0);
+      return ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock", "paladin"].reduce((sum, key) => sum + (this.state[key] ?? 0), 0);
     }
 
     getAttackInterval() {
@@ -1313,6 +1364,7 @@
         this.state.priest * (this.unitConfigs.priest.power + this.state.bannerLevel * 0.8 + this.state.contractLevel * 0.6) +
         this.state.berserker * (this.unitConfigs.berserker.power + this.state.wave * 0.22) +
         this.state.warlock * (this.unitConfigs.warlock.power + this.state.crystals * 1.6) +
+        this.state.paladin * (this.unitConfigs.paladin.power + this.state.bannerLevel + this.state.weaponLevel * 1.2) +
         this.getArmyTotal() * this.state.weaponLevel * 0.8 +
         this.getEquippedWeaponBonus();
       const bossBonus = this.state.monster?.isBoss ? 1.08 : 1;
@@ -1386,7 +1438,7 @@
       }
 
       const ratio = Phaser.Math.Clamp(monster.health / monster.maxHealth, 0, 1);
-      this.hpBarFill.width = 460 * ratio;
+      this.hpBarFill.width = 424 * ratio;
       this.hpBarFill.fillColor = monster.isBoss ? 0xf59e0b : 0xef4444;
     }
 
@@ -1552,6 +1604,7 @@
         this.state.priest,
         this.state.berserker,
         this.state.warlock,
+        this.state.paladin,
         this.state.weaponLevel,
         this.state.drumLevel,
         this.state.contractLevel,
@@ -1574,7 +1627,7 @@
       this.fitText(this.essenceLabel, `ESSENCE ${this.formatNumber(this.state.essence)}`, 112);
 
       this.shopButtons.forEach((button) => {
-        const isUnit = ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock"].includes(button.spec.key);
+        const isUnit = ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock", "paladin"].includes(button.spec.key);
         const levelValue = isUnit
           ? (this.state[button.spec.key] ?? 0)
           : button.spec.key === "blade"
@@ -1674,6 +1727,7 @@
         priest: this.state.priest,
         berserker: this.state.berserker,
         warlock: this.state.warlock,
+        paladin: this.state.paladin,
         weaponLevel: this.state.weaponLevel,
         drumLevel: this.state.drumLevel,
         contractLevel: this.state.contractLevel,
