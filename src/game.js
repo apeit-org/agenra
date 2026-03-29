@@ -376,12 +376,15 @@
       this.soldierSlotsByKey = {};
       this.unitAttackTimers = {};
       this.shopButtons = [];
+      this.tooltipTarget = null;
+      this.tooltipProvider = null;
 
       this.createBackdrop();
       this.createStage();
       this.createHud();
       this.createShop();
       this.createLootModal();
+      this.createTooltip();
       this.createCursor();
       this.spawnMonster();
       this.refreshArmy();
@@ -523,6 +526,249 @@
       });
     }
 
+    createTooltip() {
+      this.tooltip = this.add.container(0, 0);
+      this.tooltip.setDepth(1800);
+      this.tooltip.setVisible(false);
+
+      this.tooltipBg = this.add.rectangle(0, 0, 300, 82, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x475569, 0.92);
+      this.tooltipTitle = new SpriteText(this, 12, 10, "", {
+        scale: 1,
+        tint: 0xf8fafc,
+      });
+      this.tooltipLine1 = new SpriteText(this, 12, 32, "", {
+        scale: 1,
+        tint: 0xcbd5e1,
+      });
+      this.tooltipLine2 = new SpriteText(this, 12, 50, "", {
+        scale: 1,
+        tint: 0x94a3b8,
+      });
+      this.tooltipLine3 = new SpriteText(this, 12, 68, "", {
+        scale: 1,
+        tint: 0x94a3b8,
+      });
+
+      this.tooltip.add([this.tooltipBg, this.tooltipTitle, this.tooltipLine1, this.tooltipLine2, this.tooltipLine3]);
+    }
+
+    attachTooltip(target, provider) {
+      target.on("pointerover", (pointer) => this.showTooltip(target, provider, pointer));
+      target.on("pointermove", (pointer) => this.showTooltip(target, provider, pointer));
+      target.on("pointerout", () => {
+        if (this.tooltipTarget === target) {
+          this.hideTooltip();
+        }
+      });
+      target.on("pointerdown", () => {
+        if (this.tooltipTarget === target) {
+          this.hideTooltip();
+        }
+      });
+    }
+
+    showTooltip(target, provider, pointer = this.input.activePointer) {
+      this.tooltipTarget = target;
+      this.tooltipProvider = provider;
+      this.updateTooltipContent();
+      this.updateTooltipPosition(pointer);
+      this.tooltip.setVisible(true);
+    }
+
+    hideTooltip() {
+      this.tooltipTarget = null;
+      this.tooltipProvider = null;
+      this.tooltip.setVisible(false);
+    }
+
+    updateTooltipContent() {
+      if (!this.tooltipProvider) {
+        return;
+      }
+
+      const content = typeof this.tooltipProvider === "function"
+        ? this.tooltipProvider()
+        : this.tooltipProvider;
+
+      const lines = content.lines ?? [];
+      const body1 = lines[0] ?? "";
+      const body2 = lines[1] ?? "";
+      const body3 = lines[2] ?? "";
+
+      this.tooltipTitle.setText(content.title ?? "");
+      this.tooltipLine1.setText(body1);
+      this.tooltipLine2.setText(body2);
+      this.tooltipLine3.setText(body3);
+
+      this.fitText(this.tooltipTitle, content.title ?? "", 272);
+      this.fitText(this.tooltipLine1, body1, 272);
+      this.fitText(this.tooltipLine2, body2, 272);
+      this.fitText(this.tooltipLine3, body3, 272);
+
+      const visibleLines = [body1, body2, body3].filter(Boolean).length;
+      const height = 28 + visibleLines * 18 + 12;
+      this.tooltipBg.width = 300;
+      this.tooltipBg.height = height;
+      this.tooltipLine2.setVisible(Boolean(body2));
+      this.tooltipLine3.setVisible(Boolean(body3));
+    }
+
+    updateTooltipPosition(pointer = this.input.activePointer) {
+      if (!this.tooltip?.visible || !pointer) {
+        return;
+      }
+
+      const margin = 18;
+      const width = this.tooltipBg.width;
+      const height = this.tooltipBg.height;
+      let x = pointer.worldX + 26;
+      let y = pointer.worldY + 18;
+
+      if (x + width > GAME_WIDTH - margin) {
+        x = pointer.worldX - width - 18;
+      }
+
+      if (y + height > GAME_HEIGHT - margin) {
+        y = pointer.worldY - height - 18;
+      }
+
+      this.tooltip.setPosition(
+        Phaser.Math.Clamp(x, margin, GAME_WIDTH - width - margin),
+        Phaser.Math.Clamp(y, margin, GAME_HEIGHT - height - margin)
+      );
+    }
+
+    getUnitTooltip(unitKey) {
+      const config = this.unitConfigs[unitKey];
+      const count = this.state[unitKey] ?? 0;
+      const interval = this.getUnitAttackInterval(unitKey);
+      const damage = this.getUnitDamage(unitKey);
+      const role = {
+        militia: "Cheap frontliner that scales from banner bonus.",
+        archer: "Fast ranged damage with steady volleys.",
+        knight: "Heavy melee unit with strong weapon scaling.",
+        rogue: "Very fast burst attacker with drum scaling.",
+        mage: "Arcane caster with high forge scaling.",
+        priest: "Holy support caster boosted by banner and bounty.",
+        berserker: "Slow heavy bruiser that grows with wave level.",
+        warlock: "Dark caster empowered by crystal income.",
+        paladin: "Elite holy knight with strong mixed scaling.",
+      }[unitKey] ?? "Army unit.";
+
+      return {
+        title: config.name,
+        lines: [
+          role,
+          `OWN ${count}  DMG ${this.formatNumber(damage)}`,
+          `HITS EVERY ${interval.toFixed(2)}S`,
+        ],
+      };
+    }
+
+    getShopTooltip(spec) {
+      if (this.unitConfigs[spec.key]) {
+        return {
+          title: spec.title,
+          lines: [
+            this.getUnitTooltip(spec.key).lines[0],
+            `COST $${this.formatNumber(this.getUnitCost(spec.key))}`,
+            `OWN ${this.state[spec.key] ?? 0}`,
+          ],
+        };
+      }
+
+      const tooltips = {
+        blade: {
+          title: "FORGE",
+          lines: [
+            "Raises damage for every class in the army.",
+            `LEVEL ${this.state.weaponLevel}  COST $${this.formatNumber(this.getWeaponCost())}`,
+            "Also strengthens some class-specific damage bonuses.",
+          ],
+        },
+        drum: {
+          title: "WAR DRUM",
+          lines: [
+            "Makes every class attack and animate faster.",
+            `LEVEL ${this.state.drumLevel}  COST $${this.formatNumber(this.getDrumCost())}`,
+            "Lower attack interval means more hits per second.",
+          ],
+        },
+        contract: {
+          title: "BOUNTY",
+          lines: [
+            "Increases the gold earned from every kill.",
+            `LEVEL ${this.state.contractLevel}  COST $${this.formatNumber(this.getContractCost())}`,
+            `CURRENT KILL GOLD $${this.formatNumber(this.getGoldPerKill())}`,
+          ],
+        },
+        banner: {
+          title: "BANNER",
+          lines: [
+            "Boosts front-line and holy unit performance.",
+            `LEVEL ${this.state.bannerLevel}  COST $${this.formatNumber(this.getBannerCost())}`,
+            "Militia, priest, and paladin gain extra value from it.",
+          ],
+        },
+        resurrection: {
+          title: "RESURRECTION",
+          lines: [
+            "Resets the run back to the start.",
+            `GAIN ${this.getResurrectionGain()} ESSENCE FROM BEST WAVE ${this.state.bestWave}`,
+            `PERMANENT DMG BONUS ${Math.floor((this.getPermanentDamageMultiplier() - 1) * 100)}%`,
+          ],
+        },
+      };
+
+      return tooltips[spec.key] ?? {
+        title: spec.title,
+        lines: [spec.description],
+      };
+    }
+
+    getActionTooltip(key) {
+      return {
+        "save-run": {
+          title: "SAVE",
+          lines: [
+            "Writes the current run to local storage.",
+            "Use this if you want to keep your current progress.",
+          ],
+        },
+        "reset-run": {
+          title: "RESET RUN",
+          lines: [
+            "Deletes the current save and starts over at wave 1.",
+            "This is a full reset, not a resurrection reward.",
+          ],
+        },
+      }[key];
+    }
+
+    getInventoryTooltip(index) {
+      const weapon = this.state.inventory[index];
+
+      if (!weapon) {
+        return {
+          title: "EMPTY ARMORY SLOT",
+          lines: [
+            "Boss chests can place weapons here.",
+            "Click a stored weapon to equip it.",
+          ],
+        };
+      }
+
+      const sellValue = Math.max(10, weapon.bonus * 12);
+      return {
+        title: weapon.name,
+        lines: [
+          `POWER +${weapon.bonus}`,
+          this.state.equippedWeapon?.id === weapon.id ? "CURRENTLY EQUIPPED" : "CLICK TO EQUIP",
+          `DRAG TO SELL FOR $${this.formatNumber(sellValue)}`,
+        ],
+      };
+    }
+
     createShop() {
       this.shopRoot = this.add.container(1250, 34);
       this.shopRoot.add(this.add.rectangle(0, 0, 470, 886, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
@@ -582,6 +828,7 @@
         hit.on("pointerdown", spec.onClick);
         hit.on("pointerover", () => bg.setFillStyle(0x111111, 1));
         hit.on("pointerout", () => bg.setFillStyle(0x090909, 1));
+        this.attachTooltip(hit, () => this.getActionTooltip(spec.key));
         this.shopRoot.add(button);
       });
 
@@ -948,6 +1195,7 @@
       button.widthValue = width;
       button.heightValue = height;
       button.compact = compact;
+      this.attachTooltip(hit, () => this.getShopTooltip(spec));
       this.shopContent.add(button);
 
       return button;
@@ -974,9 +1222,17 @@
         scale: 1,
         tint: 0xf87171,
       });
+      this.sellZoneHit = this.add.zone(16, 74, 398, 42).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 398, 42), Phaser.Geom.Rectangle.Contains);
 
       this.inventorySlots = [];
-      this.inventoryPanel.add([panelBg, title, hint, this.sellZone, this.sellZoneIcon, this.sellZoneText, this.sellDropLabel]);
+      this.inventoryPanel.add([panelBg, title, hint, this.sellZone, this.sellZoneIcon, this.sellZoneText, this.sellDropLabel, this.sellZoneHit]);
+      this.attachTooltip(this.sellZoneHit, () => ({
+        title: "SELL ZONE",
+        lines: [
+          "Drag a weapon here to convert it into gold.",
+          "Selling removes it from the armory.",
+        ],
+      }));
 
       for (let index = 0; index < 4; index += 1) {
         const x = 14;
@@ -1000,6 +1256,7 @@
         hit.on("pointerover", () => bg.setFillStyle(0x111111, 1));
         hit.on("pointerout", () => this.refreshInventoryUi());
         hit.on("pointerdown", (pointer) => this.beginArmoryDrag(index, slot, pointer));
+        this.attachTooltip(hit, () => this.getInventoryTooltip(index));
 
         slot.bg = bg;
         slot.icon = icon;
@@ -1050,6 +1307,13 @@
       claimHit.on("pointerdown", () => this.claimChestReward());
       claimHit.on("pointerover", () => claimBg.setFillStyle(0x151515, 1));
       claimHit.on("pointerout", () => claimBg.setFillStyle(0x090909, 1));
+      this.attachTooltip(claimHit, () => ({
+        title: "CLAIM CHEST",
+        lines: [
+          "Takes the boss reward weapon and bonus gold.",
+          "The weapon is stored in the armory and can auto-equip if stronger.",
+        ],
+      }));
 
       this.lootModal.add([shade, panel, title, this.lootNameText, this.lootStatText, this.lootChestHint, this.lootIcon, claimButton]);
     }
@@ -1078,13 +1342,16 @@
           scale: 2,
           tint: count > 0 ? config.tint : 0x64748b,
         });
+        const hit = this.add.zone(0, 0, 170, 76).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 170, 76), Phaser.Geom.Rectangle.Contains);
         this.fitText(name, config.name, 92);
 
-        slot.add([icon, name, number]);
+        slot.add([icon, name, number, hit]);
         slot.unitKey = unitKey;
         slot.icon = icon;
         slot.homeX = slot.x;
         slot.homeY = slot.y;
+        slot.hit = hit;
+        this.attachTooltip(hit, () => this.getUnitTooltip(unitKey));
         this.soldierZone.add(slot);
         this.soldierSprites.push(slot);
         this.soldierSlotsByKey[unitKey] = slot;
@@ -1775,6 +2042,10 @@
 
       this.refreshInventoryUi();
       this.refreshMonsterUi();
+
+      if (this.tooltip.visible) {
+        this.updateTooltipContent();
+      }
     }
 
     refreshInventoryUi() {
@@ -1928,6 +2199,7 @@
       }
 
       if (this.lootModalOpen) {
+        this.updateTooltipPosition(pointer);
         return;
       }
 
@@ -1954,6 +2226,7 @@
       }
 
       this.monsterGlow.rotation += dt * 0.2;
+      this.updateTooltipPosition(pointer);
       this.refreshUi();
     }
   }

@@ -49,6 +49,7 @@ Open `http://localhost:8000`.
 - Unit combat is now intended to run on per-class timers instead of one shared army timer so each class can animate and hit at its own speed.
 - HUD stat cards should not render decorative overlay boxes behind the value text.
 - Sprite-font rendering benefits from per-glyph advance widths instead of full-tile spacing.
+- Interactive UI should expose hover tooltips for units, upgrades, armory items, sell/equip actions, and other important buttons so the game explains itself in-place.
 
 ## Working Notes
 
