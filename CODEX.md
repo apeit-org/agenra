@@ -46,6 +46,7 @@ Open `http://localhost:8000`.
 - The page shell is simple static HTML/CSS with Phaser rendering into `#game-root`.
 - The stage also includes decorative NPC sprites for world flavor.
 - The top HUD and armory need generous spacing because late-game values and weapon names quickly overflow compact cards.
+- Unit combat is now intended to run on per-class timers instead of one shared army timer so each class can animate and hit at its own speed.
 
 ## Working Notes
 

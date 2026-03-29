@@ -183,15 +183,15 @@
       };
 
       this.unitConfigs = {
-        militia: { name: "MILITIA", category: "FRONT", frame: frame(29, 0), tint: 0x86efac, baseCost: 20, growth: 1.35, power: 4 },
-        archer: { name: "ARCHER", category: "RANGED", frame: frame(31, 4), tint: 0x93c5fd, baseCost: 45, growth: 1.4, power: 5 },
-        knight: { name: "KNIGHT", category: "ELITE", frame: frame(31, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9 },
-        rogue: { name: "ROGUE", category: "FAST", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7 },
-        mage: { name: "MAGE", category: "ARCANE", frame: frame(28, 4), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12 },
-        priest: { name: "PRIEST", category: "HOLY", frame: frame(29, 4), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15 },
-        berserker: { name: "BERSERKER", category: "RAGE", frame: frame(31, 2), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22 },
-        warlock: { name: "WARLOCK", category: "CURSE", frame: frame(30, 4), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28 },
-        paladin: { name: "PALADIN", category: "VOW", frame: frame(31, 3), tint: 0x7dd3fc, baseCost: 920, growth: 1.84, power: 36 },
+        militia: { name: "MILITIA", frame: frame(29, 0), tint: 0x86efac, baseCost: 20, growth: 1.35, power: 4, attackSpeed: 1.05 },
+        archer: { name: "ARCHER", frame: frame(31, 4), tint: 0x93c5fd, baseCost: 45, growth: 1.4, power: 5, attackSpeed: 0.92 },
+        knight: { name: "KNIGHT", frame: frame(31, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9, attackSpeed: 1.35 },
+        rogue: { name: "ROGUE", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7, attackSpeed: 0.56 },
+        mage: { name: "MAGE", frame: frame(28, 4), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12, attackSpeed: 1.2 },
+        priest: { name: "PRIEST", frame: frame(29, 4), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15, attackSpeed: 1.08 },
+        berserker: { name: "BERSERKER", frame: frame(31, 2), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22, attackSpeed: 0.74 },
+        warlock: { name: "WARLOCK", frame: frame(30, 4), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28, attackSpeed: 1.28 },
+        paladin: { name: "PALADIN", frame: frame(31, 3), tint: 0x7dd3fc, baseCost: 920, growth: 1.84, power: 36, attackSpeed: 0.88 },
       };
 
       this.monsterFamilies = [
@@ -281,13 +281,13 @@
         banner: frame(39, 2),
       };
 
-      this.attackTimer = 0;
       this.pendingSpawn = null;
       this.pendingChestReward = null;
       this.lootModalOpen = false;
       this.shopScroll = 0;
       this.soldierSprites = [];
-      this.unitAnimationTimers = [];
+      this.soldierSlotsByKey = {};
+      this.unitAttackTimers = {};
       this.shopButtons = [];
 
       this.createBackdrop();
@@ -361,9 +361,6 @@
         scale: 1,
         tint: 0xf87171,
       });
-
-      this.add.image(98, 242, "sheet", frame(15, 5)).setScale(4.8).setTint(0x16a34a).setAlpha(0.9);
-      this.add.image(1154, 242, "sheet", frame(15, 5)).setScale(4.8).setTint(0xdc2626).setAlpha(0.9).setFlipX(true);
 
       this.soldierZone = this.add.container(92, 566);
       this.soldierCountLabel = new SpriteText(this, 100, 850, "", {
@@ -973,12 +970,12 @@
     }
 
     refreshArmy() {
-      this.unitAnimationTimers.forEach((timer) => timer.remove(false));
-      this.unitAnimationTimers = [];
       this.soldierZone.removeAll(true);
       this.soldierSprites = [];
+      this.soldierSlotsByKey = {};
+      this.resetUnitAttackTimers();
 
-      const unitOrder = ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock", "paladin"];
+      const unitOrder = this.getUnitKeys();
       const total = this.getArmyTotal();
 
       unitOrder.forEach((unitKey, index) => {
@@ -986,42 +983,29 @@
         const count = this.state[unitKey] ?? 0;
         const col = index % 3;
         const row = Math.floor(index / 3);
-        const slot = this.add.container(col * 182, row * 98);
+        const slot = this.add.container(col * 194, row * 108);
         const icon = this.add.image(0, 0, "sheet", config.frame).setOrigin(0, 0).setScale(3.2).setTint(config.tint).setAlpha(count > 0 ? 1 : 0.35);
         const name = new SpriteText(this, 56, 4, config.name, {
-          scale: 1,
+          scale: 0.9,
           tint: count > 0 ? 0xf8fafc : 0x64748b,
         });
         const number = new SpriteText(this, 56, 34, `${count}`, {
           scale: 2,
           tint: count > 0 ? config.tint : 0x64748b,
         });
+        this.fitText(name, config.name, 92);
 
         slot.add([icon, name, number]);
         slot.unitKey = unitKey;
         slot.icon = icon;
+        slot.homeX = slot.x;
+        slot.homeY = slot.y;
         this.soldierZone.add(slot);
         this.soldierSprites.push(slot);
-
-        if (count > 0) {
-          this.scheduleUnitAnimation(slot, unitKey);
-        }
+        this.soldierSlotsByKey[unitKey] = slot;
       });
 
       this.soldierCountLabel.setText(`ARMY ${total}`);
-    }
-
-    scheduleUnitAnimation(slot, unitKey) {
-      const timer = this.time.delayedCall(Phaser.Math.Between(900, 2400), () => {
-        if (!slot.active || (this.state[unitKey] ?? 0) <= 0) {
-          return;
-        }
-
-        this.playUnitAnimation(slot, unitKey);
-        this.scheduleUnitAnimation(slot, unitKey);
-      });
-
-      this.unitAnimationTimers.push(timer);
     }
 
     playUnitAnimation(slot, unitKey) {
@@ -1326,33 +1310,69 @@
       return 1 + this.state.essence * 0.1;
     }
 
+    getUnitKeys() {
+      return ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock", "paladin"];
+    }
+
     getArmyTotal() {
-      return ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock", "paladin"].reduce((sum, key) => sum + (this.state[key] ?? 0), 0);
+      return this.getUnitKeys().reduce((sum, key) => sum + (this.state[key] ?? 0), 0);
     }
 
-    getAttackInterval() {
-      return Math.max(0.18, 1.12 * Math.pow(0.9, this.state.drumLevel));
+    getUnitAttackInterval(key) {
+      const config = this.unitConfigs[key];
+      return Math.max(0.18, config.attackSpeed * Math.pow(0.9, this.state.drumLevel));
     }
 
-    getDamagePerSwing() {
-      const base =
-        this.state.militia * (this.unitConfigs.militia.power + this.state.bannerLevel) +
-        this.state.archer * this.unitConfigs.archer.power +
-        this.state.knight * (this.unitConfigs.knight.power + this.state.weaponLevel) +
-        this.state.rogue * (this.unitConfigs.rogue.power + this.state.drumLevel * 0.8) +
-        this.state.mage * (this.unitConfigs.mage.power + this.state.weaponLevel * 1.3) +
-        this.state.priest * (this.unitConfigs.priest.power + this.state.bannerLevel * 0.8 + this.state.contractLevel * 0.6) +
-        this.state.berserker * (this.unitConfigs.berserker.power + this.state.wave * 0.22) +
-        this.state.warlock * (this.unitConfigs.warlock.power + this.state.crystals * 1.6) +
-        this.state.paladin * (this.unitConfigs.paladin.power + this.state.bannerLevel + this.state.weaponLevel * 1.2) +
-        this.getArmyTotal() * this.state.weaponLevel * 0.8 +
-        this.getEquippedWeaponBonus();
+    getUnitDamage(key) {
+      const count = this.state[key] ?? 0;
+
+      if (count <= 0) {
+        return 0;
+      }
+
+      const config = this.unitConfigs[key];
+      const weaponShare = this.state.weaponLevel * 0.8 + this.getEquippedWeaponBonus() / Math.max(1, this.getArmyTotal());
+      let perUnitDamage = config.power + weaponShare;
+
+      if (key === "militia") {
+        perUnitDamage += this.state.bannerLevel;
+      } else if (key === "knight") {
+        perUnitDamage += this.state.weaponLevel;
+      } else if (key === "rogue") {
+        perUnitDamage += this.state.drumLevel * 0.8;
+      } else if (key === "mage") {
+        perUnitDamage += this.state.weaponLevel * 1.3;
+      } else if (key === "priest") {
+        perUnitDamage += this.state.bannerLevel * 0.8 + this.state.contractLevel * 0.6;
+      } else if (key === "berserker") {
+        perUnitDamage += this.state.wave * 0.22;
+      } else if (key === "warlock") {
+        perUnitDamage += this.state.crystals * 1.6;
+      } else if (key === "paladin") {
+        perUnitDamage += this.state.bannerLevel + this.state.weaponLevel * 1.2;
+      }
+
       const bossBonus = this.state.monster?.isBoss ? 1.08 : 1;
-      return Math.max(1, Math.floor(base * bossBonus * this.getPermanentDamageMultiplier()));
+      return Math.max(1, Math.floor(count * perUnitDamage * bossBonus * this.getPermanentDamageMultiplier()));
     }
 
     getDps() {
-      return this.getDamagePerSwing() / this.getAttackInterval();
+      return this.getUnitKeys().reduce((sum, key) => {
+        const count = this.state[key] ?? 0;
+
+        if (count <= 0) {
+          return sum;
+        }
+
+        return sum + this.getUnitDamage(key) / this.getUnitAttackInterval(key);
+      }, 0);
+    }
+
+    resetUnitAttackTimers() {
+      this.unitAttackTimers = {};
+      this.getUnitKeys().forEach((key) => {
+        this.unitAttackTimers[key] = this.getUnitAttackInterval(key);
+      });
     }
 
     getGoldPerKill(multiplier = 1) {
@@ -1422,17 +1442,22 @@
       this.hpBarFill.fillColor = monster.isBoss ? 0xf59e0b : 0xef4444;
     }
 
-    attackMonster() {
+    attackMonsterWithUnit(key) {
       const monster = this.state.monster;
 
       if (!monster || monster.health <= 0 || this.getArmyTotal() <= 0) {
         return;
       }
 
-      const damage = this.getDamagePerSwing();
+      const damage = this.getUnitDamage(key);
+
+      if (damage <= 0) {
+        return;
+      }
+
       monster.health = Math.max(0, monster.health - damage);
       this.refreshMonsterUi();
-      this.playAttackBurst(monster.isBoss);
+      this.playUnitAttack(key, monster.isBoss);
       this.spawnFloatingText(790, 410, `-${this.formatNumber(damage)}`, monster.isBoss ? 0xfbbf24 : 0xfca5a5);
 
       this.tweens.add({
@@ -1449,16 +1474,12 @@
       }
     }
 
-    playAttackBurst(isBoss) {
-      this.soldierSprites.forEach((soldier, index) => {
-        this.tweens.add({
-          targets: soldier,
-          x: soldier.x + 12 + (index % 2 === 0 ? 10 : -6),
-          duration: 90,
-          yoyo: true,
-          ease: "Sine.easeOut",
-        });
-      });
+    playUnitAttack(key, isBoss) {
+      const slot = this.soldierSlotsByKey[key];
+
+      if (slot && (this.state[key] ?? 0) > 0) {
+        this.playUnitAnimation(slot, key);
+      }
 
       const slash = this.add
         .image(850 + Phaser.Math.Between(-60, 40), 540 + Phaser.Math.Between(-50, 40), "sheet", this.uiFrames.sword)
@@ -1757,7 +1778,6 @@
         monster: null,
       };
 
-      this.attackTimer = 0;
       this.lastUiSnapshot = "";
       this.pendingChestReward = null;
       this.lootModalOpen = false;
@@ -1808,12 +1828,23 @@
         return;
       }
 
-      this.attackTimer += dt;
+      this.getUnitKeys().forEach((key) => {
+        if ((this.state[key] ?? 0) <= 0) {
+          this.unitAttackTimers[key] = this.getUnitAttackInterval(key);
+          return;
+        }
 
-      if (this.attackTimer >= this.getAttackInterval()) {
-        this.attackTimer = 0;
-        this.attackMonster();
-      }
+        this.unitAttackTimers[key] -= dt;
+
+        while (this.unitAttackTimers[key] <= 0) {
+          this.unitAttackTimers[key] += this.getUnitAttackInterval(key);
+          this.attackMonsterWithUnit(key);
+
+          if (!this.state.monster || this.state.monster.health <= 0) {
+            break;
+          }
+        }
+      });
 
       if (this.time.now - this.lastSaveTime >= SAVE_INTERVAL_MS) {
         this.saveGame();
