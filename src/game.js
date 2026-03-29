@@ -265,10 +265,12 @@
         skull: frame(44, 11),
         recruit: frame(28, 0),
         blade: frame(31, 7),
+        moonBlade: frame(31, 8),
+        bow: frame(33, 6),
+        axe: frame(31, 11),
         contract: frame(45, 16),
         card: frame(48, 18),
         cardAlt: frame(48, 17),
-        heart: frame(40, 10),
         arrow: frame(31, 9),
         save: frame(43, 3),
         reset: frame(45, 3),
@@ -339,62 +341,62 @@
     }
 
     createStage() {
-      this.add.rectangle(50, 150, 1160, 770, 0x020202, 0.9).setOrigin(0).setStrokeStyle(2, 0x374151, 0.55);
-      this.add.rectangle(68, 168, 1124, 734, 0x040404, 0.96).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.45);
+      this.add.rectangle(36, 138, 1228, 796, 0x020202, 0.9).setOrigin(0).setStrokeStyle(2, 0x374151, 0.55);
+      this.add.rectangle(54, 156, 1192, 760, 0x040404, 0.96).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.45);
 
-      this.stageLabel = new SpriteText(this, 102, 190, "AGENRA", {
+      this.stageLabel = new SpriteText(this, 92, 180, "AGENRA", {
         scale: 2,
         tint: 0xe5e7eb,
       });
 
-      this.waveLabel = new SpriteText(this, 960, 190, "WAVE 1", {
+      this.waveLabel = new SpriteText(this, 1020, 180, "WAVE 1", {
         scale: 2,
         tint: 0xf8fafc,
       });
 
-      this.enemyTag = new SpriteText(this, 964, 228, "", {
+      this.enemyTag = new SpriteText(this, 1024, 220, "", {
         scale: 1,
         tint: 0xf87171,
       });
 
-      this.add.image(114, 260, "sheet", frame(15, 5)).setScale(4.5).setTint(0x16a34a).setAlpha(0.9);
-      this.add.image(1150, 260, "sheet", frame(15, 5)).setScale(4.5).setTint(0xdc2626).setAlpha(0.9).setFlipX(true);
+      this.add.image(98, 242, "sheet", frame(15, 5)).setScale(4.8).setTint(0x16a34a).setAlpha(0.9);
+      this.add.image(1198, 242, "sheet", frame(15, 5)).setScale(4.8).setTint(0xdc2626).setAlpha(0.9).setFlipX(true);
 
-      this.soldierZone = this.add.container(130, 610);
-      this.soldierCountLabel = new SpriteText(this, 108, 848, "", {
+      this.soldierZone = this.add.container(102, 622);
+      this.soldierCountLabel = new SpriteText(this, 96, 870, "", {
         scale: 1,
         tint: 0x93c5fd,
       });
 
-      this.enemyShadow = this.add.ellipse(900, 720, 320, 64, 0x000000, 0.5);
-      this.monsterSprite = this.add.image(900, 560, "sheet", frame(28, 5)).setScale(7).setTint(0xf8fafc);
-      this.monsterGlow = this.add.image(900, 560, "sheet", frame(28, 5)).setScale(7.5).setTint(0xef4444).setAlpha(0.08);
+      this.enemyShadow = this.add.ellipse(946, 744, 360, 70, 0x000000, 0.5);
+      this.monsterSprite = this.add.image(946, 578, "sheet", frame(28, 5)).setScale(7.3).setTint(0xf8fafc);
+      this.monsterGlow = this.add.image(946, 578, "sheet", frame(28, 5)).setScale(7.8).setTint(0xef4444).setAlpha(0.08);
 
-      this.monsterName = new SpriteText(this, 640, 790, "", {
+      this.monsterName = new SpriteText(this, 668, 812, "", {
         scale: 2,
         tint: 0xfca5a5,
       });
 
-      this.monsterHpLabel = new SpriteText(this, 640, 830, "", {
+      this.monsterHpLabel = new SpriteText(this, 668, 852, "", {
         scale: 1,
         tint: 0xf8fafc,
       });
 
-      this.hpBarBack = this.add.rectangle(640, 864, 420, 24, 0x111111, 1).setOrigin(0);
-      this.hpBarFill = this.add.rectangle(644, 868, 412, 16, 0xef4444, 1).setOrigin(0);
+      this.hpBarBack = this.add.rectangle(668, 886, 468, 24, 0x111111, 1).setOrigin(0);
+      this.hpBarFill = this.add.rectangle(672, 890, 460, 16, 0xef4444, 1).setOrigin(0);
     }
 
     createHud() {
-      this.hudPanel = this.add.container(60, 34);
-      this.hudPanel.add(this.add.rectangle(0, 0, 1140, 100, 0x020202, 0.96).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
+      this.hudPanel = this.add.container(42, 26);
+      this.hudPanel.add(this.add.rectangle(0, 0, 1218, 100, 0x020202, 0.96).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
 
       const cards = [
-        { x: 18, width: 172, icon: this.uiFrames.coin, tint: 0xfacc15, key: "goldLabel" },
-        { x: 202, width: 172, icon: this.uiFrames.sword, tint: 0x93c5fd, key: "dpsLabel" },
-        { x: 386, width: 172, icon: this.uiFrames.skull, tint: 0xf87171, key: "killLabel" },
-        { x: 570, width: 172, icon: this.uiFrames.heart, tint: 0xf8fafc, key: "incomeLabel" },
-        { x: 754, width: 172, icon: this.uiFrames.crystal, tint: 0xc084fc, key: "crystalLabel" },
-        { x: 938, width: 184, icon: frame(40, 1), tint: 0xfbbf24, key: "essenceLabel" },
+        { x: 18, width: 184, icon: this.uiFrames.coin, tint: 0xfacc15, key: "goldLabel" },
+        { x: 216, width: 184, icon: this.uiFrames.blade, tint: 0x93c5fd, key: "dpsLabel" },
+        { x: 414, width: 184, icon: this.uiFrames.axe, tint: 0xf87171, key: "killLabel" },
+        { x: 612, width: 184, icon: this.uiFrames.bow, tint: 0xf8fafc, key: "incomeLabel" },
+        { x: 810, width: 184, icon: this.uiFrames.arrow, tint: 0xc084fc, key: "crystalLabel" },
+        { x: 1008, width: 184, icon: this.uiFrames.moonBlade, tint: 0xfbbf24, key: "essenceLabel" },
       ];
 
       cards.forEach((card) => {
@@ -423,9 +425,9 @@
 
     createCursor() {
       this.input.setDefaultCursor("none");
-      const cursorFrame = this.uiFrames.blade;
-      this.cursorSprite = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.1, 0.08).setAngle(-22).setScale(2.3).setTint(0xf8fafc).setDepth(2000);
-      this.cursorShadow = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.1, 0.08).setAngle(-22).setScale(2.45).setTint(0x0f172a).setAlpha(0.55).setDepth(1999);
+      const cursorFrame = this.uiFrames.moonBlade;
+      this.cursorSprite = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.04, 0.05).setAngle(-10).setScale(2.6).setTint(0xf8fafc).setDepth(2000);
+      this.cursorShadow = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.04, 0.05).setAngle(-10).setScale(2.76).setTint(0x0f172a).setAlpha(0.55).setDepth(1999);
       this.input.on("gameout", () => {
         this.cursorSprite.setVisible(false);
         this.cursorShadow.setVisible(false);
@@ -1032,7 +1034,7 @@
             yoyo: true,
             ease: "Quad.easeOut",
           });
-          this.spawnUnitEffect(frame(40, 10), baseX + 18, baseY + 12, 0xf8fafc, 1.35, {
+          this.spawnUnitEffect(this.uiFrames.sword, baseX + 18, baseY + 12, 0xf8fafc, 1.35, {
             scale: 1.7,
           });
           break;
@@ -1050,13 +1052,15 @@
           });
           break;
         case "mage":
-          this.spawnUnitEffect(this.uiFrames.crystal, baseX + 34, baseY + 2, 0xc084fc, 1.45, {
+          this.spawnUnitEffect(this.uiFrames.moonBlade, baseX + 34, baseY + 2, 0xc084fc, 1.45, {
+            angle: 28,
             y: baseY - 36,
             scale: 1.8,
           });
           break;
         case "priest":
-          this.spawnUnitEffect(this.uiFrames.heart, baseX + 34, baseY + 6, 0xfef08a, 1.45, {
+          this.spawnUnitEffect(this.uiFrames.blade, baseX + 30, baseY + 6, 0xfef08a, 1.45, {
+            angle: -18,
             y: baseY - 34,
             scale: 1.7,
           });
@@ -1077,7 +1081,8 @@
           });
           break;
         case "warlock":
-          this.spawnUnitEffect(frame(30, 10), baseX + 30, baseY + 8, 0xa78bfa, 1.55, {
+          this.spawnUnitEffect(this.uiFrames.axe, baseX + 30, baseY + 8, 0xa78bfa, 1.55, {
+            angle: 22,
             x: baseX + 74,
             y: baseY - 10,
             scale: 1.95,
@@ -1381,7 +1386,7 @@
       }
 
       const ratio = Phaser.Math.Clamp(monster.health / monster.maxHealth, 0, 1);
-      this.hpBarFill.width = 412 * ratio;
+      this.hpBarFill.width = 460 * ratio;
       this.hpBarFill.fillColor = monster.isBoss ? 0xf59e0b : 0xef4444;
     }
 
@@ -1750,10 +1755,10 @@
       const pointer = this.input.activePointer;
 
       if (this.cursorSprite && this.cursorShadow) {
-        this.cursorShadow.setPosition(pointer.worldX + 10, pointer.worldY + 8);
-        this.cursorSprite.setPosition(pointer.worldX + 8, pointer.worldY + 6);
-        this.cursorSprite.setScale(pointer.isDown ? 2.05 : 2.3);
-        this.cursorShadow.setScale(pointer.isDown ? 2.2 : 2.45);
+        this.cursorShadow.setPosition(pointer.worldX + 6, pointer.worldY + 4);
+        this.cursorSprite.setPosition(pointer.worldX + 4, pointer.worldY + 2);
+        this.cursorSprite.setScale(pointer.isDown ? 2.3 : 2.6);
+        this.cursorShadow.setScale(pointer.isDown ? 2.46 : 2.76);
       }
 
       if (this.armoryDrag) {
