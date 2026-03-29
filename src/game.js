@@ -406,23 +406,23 @@
 
     createHud() {
       this.hudPanel = this.add.container(42, 26);
-      this.hudPanel.add(this.add.rectangle(0, 0, 1172, 100, 0x020202, 0.96).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
+      this.hudPanel.add(this.add.rectangle(0, 0, 1172, 112, 0x020202, 0.96).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
 
       const cards = [
-        { x: 16, width: 176, icon: this.uiFrames.coin, tint: 0xfacc15, key: "goldLabel" },
-        { x: 208, width: 176, icon: this.uiFrames.sword, tint: 0x93c5fd, key: "dpsLabel" },
-        { x: 400, width: 176, icon: this.uiFrames.axe, tint: 0xf87171, key: "killLabel" },
-        { x: 592, width: 176, icon: this.uiFrames.coin, tint: 0xf8fafc, key: "incomeLabel" },
-        { x: 784, width: 176, icon: this.uiFrames.crystal, tint: 0xc084fc, key: "crystalLabel" },
-        { x: 976, width: 176, icon: this.uiFrames.moonBlade, tint: 0xfbbf24, key: "essenceLabel" },
+        { x: 12, width: 182, icon: this.uiFrames.coin, tint: 0xfacc15, key: "goldLabel" },
+        { x: 204, width: 182, icon: this.uiFrames.sword, tint: 0x93c5fd, key: "dpsLabel" },
+        { x: 396, width: 182, icon: this.uiFrames.axe, tint: 0xf87171, key: "killLabel" },
+        { x: 588, width: 182, icon: this.uiFrames.contract, tint: 0xf8fafc, key: "incomeLabel" },
+        { x: 780, width: 182, icon: this.uiFrames.crystal, tint: 0xc084fc, key: "crystalLabel" },
+        { x: 972, width: 182, icon: this.uiFrames.banner, tint: 0xfbbf24, key: "essenceLabel" },
       ];
 
       cards.forEach((card) => {
-        this.hudPanel.add(this.add.rectangle(card.x, 14, card.width, 72, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.45));
-        this.hudPanel.add(this.add.image(card.x + card.width - 54, 20, "sheet", this.uiFrames.cardAlt).setOrigin(0).setScale(2).setTint(0x1f2937).setAlpha(0.5));
-        this.hudPanel.add(this.add.image(card.x + card.width - 42, 34, "sheet", this.uiFrames.card).setOrigin(0).setScale(1.4).setTint(card.tint).setAlpha(0.24));
-        this.hudPanel.add(this.add.image(card.x + 16, 24, "sheet", card.icon).setOrigin(0).setScale(2).setTint(card.tint));
-        this[card.key] = new SpriteText(this, card.x + 66, 32, "", {
+        this.hudPanel.add(this.add.rectangle(card.x, 16, card.width, 80, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.45));
+        this.hudPanel.add(this.add.image(card.x + card.width - 54, 24, "sheet", this.uiFrames.cardAlt).setOrigin(0).setScale(2).setTint(0x1f2937).setAlpha(0.5));
+        this.hudPanel.add(this.add.image(card.x + card.width - 40, 38, "sheet", this.uiFrames.card).setOrigin(0).setScale(1.4).setTint(card.tint).setAlpha(0.24));
+        this.hudPanel.add(this.add.image(card.x + 14, 28, "sheet", card.icon).setOrigin(0).setScale(1.8).setTint(card.tint));
+        this[card.key] = new SpriteText(this, card.x + 54, 40, "", {
           scale: 1,
           tint: 0xf8fafc,
         });
@@ -443,9 +443,9 @@
 
     createCursor() {
       this.input.setDefaultCursor("none");
-      const cursorFrame = this.uiFrames.sword;
-      this.cursorSprite = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.1, 0.08).setAngle(-28).setScale(2.55).setTint(0xf8fafc).setDepth(2000);
-      this.cursorShadow = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.1, 0.08).setAngle(-28).setScale(2.7).setTint(0x0f172a).setAlpha(0.55).setDepth(1999);
+      const cursorFrame = this.uiFrames.blade;
+      this.cursorSprite = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.12, 0.1).setAngle(-22).setScale(2.7).setTint(0xf8fafc).setDepth(2000);
+      this.cursorShadow = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.12, 0.1).setAngle(-22).setScale(2.86).setTint(0x0f172a).setAlpha(0.55).setDepth(1999);
       this.input.on("gameout", () => {
         this.cursorSprite.setVisible(false);
         this.cursorShadow.setVisible(false);
@@ -888,7 +888,7 @@
 
     createInventoryPanel() {
       this.inventoryPanel = this.add.container(20, 1740);
-      const panelBg = this.add.rectangle(0, 0, 430, 154, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
+      const panelBg = this.add.rectangle(0, 0, 430, 214, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
       const title = new SpriteText(this, 16, 10, "ARMORY", {
         scale: 1,
         tint: 0xf8fafc,
@@ -897,13 +897,13 @@
         scale: 1,
         tint: 0x94a3b8,
       });
-      this.sellDropLabel = new SpriteText(this, 236, 10, "DROP HERE TO SELL", {
+      this.sellDropLabel = new SpriteText(this, 194, 10, "DROP HERE TO SELL", {
         scale: 1,
         tint: 0xfca5a5,
       });
-      this.sellZone = this.add.rectangle(236, 42, 178, 38, 0x150909, 1).setOrigin(0).setStrokeStyle(2, 0xf87171, 0.8);
-      this.sellZoneIcon = this.add.image(248, 51, "sheet", frame(44, 11)).setOrigin(0).setScale(1.25).setTint(0xf87171);
-      this.sellZoneText = new SpriteText(this, 274, 52, "SELL", {
+      this.sellZone = this.add.rectangle(194, 40, 220, 42, 0x150909, 1).setOrigin(0).setStrokeStyle(2, 0xf87171, 0.8);
+      this.sellZoneIcon = this.add.image(208, 50, "sheet", frame(44, 11)).setOrigin(0).setScale(1.25).setTint(0xf87171);
+      this.sellZoneText = new SpriteText(this, 236, 52, "SELL", {
         scale: 1,
         tint: 0xf87171,
       });
@@ -912,18 +912,21 @@
       this.inventoryPanel.add([panelBg, title, hint, this.sellZone, this.sellZoneIcon, this.sellZoneText, this.sellDropLabel]);
 
       for (let index = 0; index < 4; index += 1) {
-        const x = 14 + index * 102;
-        const slot = this.add.container(x, 102);
-        const bg = this.add.rectangle(0, 0, 90, 38, 0x050505, 1).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.8);
-        const icon = this.add.image(8, 10, "sheet", this.uiFrames.blade).setOrigin(0).setScale(1.35).setTint(0x64748b);
-        const label = new SpriteText(this, 34, 12, "EMPTY", {
+        const col = index % 2;
+        const row = Math.floor(index / 2);
+        const x = 14 + col * 204;
+        const y = 102 + row * 54;
+        const slot = this.add.container(x, y);
+        const bg = this.add.rectangle(0, 0, 190, 42, 0x050505, 1).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.8);
+        const icon = this.add.image(10, 11, "sheet", this.uiFrames.blade).setOrigin(0).setScale(1.45).setTint(0x64748b);
+        const label = new SpriteText(this, 40, 13, "EMPTY", {
           scale: 1,
           tint: 0x64748b,
         });
-        const hit = this.add.zone(0, 0, 90, 38).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 90, 38), Phaser.Geom.Rectangle.Contains);
+        const hit = this.add.zone(0, 0, 190, 42).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 190, 42), Phaser.Geom.Rectangle.Contains);
 
         slot.add([bg, icon, label, hit]);
-        slot.setSize(90, 38);
+        slot.setSize(190, 42);
         hit.on("pointerup", () => {
           if (!this.armoryDrag) {
             this.equipWeaponFromSlot(index);
@@ -937,7 +940,7 @@
         slot.icon = icon;
         slot.label = label;
         slot.homeX = x;
-        slot.homeY = 102;
+        slot.homeY = y;
         this.inventorySlots.push(slot);
         this.inventoryPanel.add(slot);
       }
@@ -1619,12 +1622,12 @@
       }
 
       this.lastUiSnapshot = snapshot;
-      this.fitText(this.goldLabel, `GOLD ${this.formatNumber(this.state.gold)}`, 102);
-      this.fitText(this.dpsLabel, `DPS ${this.formatNumber(this.getDps())}`, 102);
-      this.fitText(this.killLabel, `KILLS ${this.formatNumber(this.state.kills)}`, 102);
-      this.fitText(this.incomeLabel, `BOUNTY ${this.formatNumber(this.getGoldPerKill())}`, 102);
-      this.fitText(this.crystalLabel, `CRYSTAL ${this.formatNumber(this.state.crystals)}`, 102);
-      this.fitText(this.essenceLabel, `ESSENCE ${this.formatNumber(this.state.essence)}`, 112);
+      this.fitText(this.goldLabel, `GOLD ${this.formatNumber(this.state.gold)}`, 120);
+      this.fitText(this.dpsLabel, `DPS ${this.formatNumber(this.getDps())}`, 120);
+      this.fitText(this.killLabel, `KILLS ${this.formatNumber(this.state.kills)}`, 120);
+      this.fitText(this.incomeLabel, `BOUNTY ${this.formatNumber(this.getGoldPerKill())}`, 120);
+      this.fitText(this.crystalLabel, `CRYSTAL ${this.formatNumber(this.state.crystals)}`, 120);
+      this.fitText(this.essenceLabel, `ESSENCE ${this.formatNumber(this.state.essence)}`, 120);
 
       this.shopButtons.forEach((button) => {
         const isUnit = ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock", "paladin"].includes(button.spec.key);
@@ -1683,13 +1686,13 @@
 
         if (!weapon) {
           slot.icon.setFrame(this.uiFrames.blade).setTint(0x475569);
-          this.fitText(slot.label, "EMPTY", 50);
+          this.fitText(slot.label, "EMPTY", 138);
           slot.bg.setStrokeStyle(2, 0x1f2937, 0.8);
           return;
         }
 
         slot.icon.setFrame(weapon.icon).setTint(weapon.tint);
-        this.fitText(slot.label, `+${weapon.bonus}`, 50);
+        this.fitText(slot.label, `${weapon.name} +${weapon.bonus}`, 138);
         slot.bg.setStrokeStyle(2, this.state.equippedWeapon?.id === weapon.id ? weapon.tint : 0x475569, 0.9);
       });
     }
@@ -1809,10 +1812,10 @@
       const pointer = this.input.activePointer;
 
       if (this.cursorSprite && this.cursorShadow) {
-        this.cursorShadow.setPosition(pointer.worldX + 6, pointer.worldY + 4);
-        this.cursorSprite.setPosition(pointer.worldX + 4, pointer.worldY + 2);
-        this.cursorSprite.setScale(pointer.isDown ? 2.3 : 2.6);
-        this.cursorShadow.setScale(pointer.isDown ? 2.46 : 2.76);
+        this.cursorShadow.setPosition(pointer.worldX + 8, pointer.worldY + 6);
+        this.cursorSprite.setPosition(pointer.worldX + 6, pointer.worldY + 4);
+        this.cursorSprite.setScale(pointer.isDown ? 2.45 : 2.7);
+        this.cursorShadow.setScale(pointer.isDown ? 2.62 : 2.86);
       }
 
       if (this.armoryDrag) {
