@@ -37,6 +37,7 @@ Open `http://localhost:8000`.
 - Main sprite sheet: `monochrome_packed.png`
 - Favicon: `favicon.png`
 - Extra image present in repo: `Imagem colada.png`
+- AGE token branding should reuse `favicon.png` as the visible token logo in the site UI and as the hosted image URL for explorer/listing metadata.
 
 ## Implementation Notes
 

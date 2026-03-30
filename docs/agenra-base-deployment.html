@@ -197,6 +197,13 @@ source .env</code></pre>
         <li>Test <code>claimDaily()</code> and <code>burnForReincarnation()</code> on Base Sepolia before using mainnet.</li>
       </ol>
 
+      <h3>Token image</h3>
+      <p>
+        AGE does not store an image on-chain. In this repo, the token logo should be the same file as the site favicon:
+        <code>favicon.png</code>. After the frontend is live on <code>agenra.xyz</code>, use
+        <code>https://agenra.xyz/favicon.png</code> anywhere a wallet, explorer profile, or listing form asks for the token image URL.
+      </p>
+
       <h2>Security Review Notes</h2>
       <ul>
         <li>The contract enforces an exact claim fee, not "at least", so users do not accidentally overpay.</li>

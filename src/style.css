@@ -63,6 +63,31 @@ body {
   font-family: monospace;
 }
 
+.wallet-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wallet-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wallet-brand-icon {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  background: rgba(6, 9, 14, 0.9);
+  padding: 4px;
+  flex: 0 0 auto;
+}
+
 .wallet-kicker {
   margin: 0;
   color: #7dd3fc;
