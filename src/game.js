@@ -385,6 +385,8 @@
       this.settingsModalOpen = false;
       this.audioContext = null;
       this.nextAttackSoundAt = 0;
+      this.lastSimulationTime = performance.now();
+      this.backgroundTickId = null;
 
       this.createBackdrop();
       this.createStage();
@@ -398,6 +400,7 @@
       this.spawnMonster();
       this.refreshArmy();
       this.refreshUi(true);
+      this.startBackgroundLoop();
 
       this.scale.on("resize", () => this.refreshUi(true));
       this.events.on("shutdown", () => this.saveGame());
@@ -608,6 +611,63 @@
         duration: isBoss ? 0.08 : 0.055,
         volume: isBoss ? 0.051 : 0.03,
       });
+    }
+
+    startBackgroundLoop() {
+      if (this.backgroundTickId) {
+        window.clearInterval(this.backgroundTickId);
+      }
+
+      this.backgroundTickId = window.setInterval(() => {
+        if (!document.hidden) {
+          return;
+        }
+
+        this.stepSimulationClock();
+      }, 250);
+
+      this.events.on("shutdown", () => {
+        if (this.backgroundTickId) {
+          window.clearInterval(this.backgroundTickId);
+          this.backgroundTickId = null;
+        }
+      });
+    }
+
+    stepSimulationClock() {
+      const now = performance.now();
+      const dt = Math.max(0, Math.min(5, (now - this.lastSimulationTime) / 1000));
+      this.lastSimulationTime = now;
+      this.runSimulation(dt);
+      return dt;
+    }
+
+    runSimulation(dt) {
+      if (!dt || this.lootModalOpen || this.settingsModalOpen) {
+        return;
+      }
+
+      this.getUnitKeys().forEach((key) => {
+        if ((this.state[key] ?? 0) <= 0) {
+          this.unitAttackTimers[key] = this.getUnitAttackInterval(key);
+          return;
+        }
+
+        this.unitAttackTimers[key] -= dt;
+
+        while (this.unitAttackTimers[key] <= 0) {
+          this.unitAttackTimers[key] += this.getUnitAttackInterval(key);
+          this.attackMonsterWithUnit(key);
+
+          if (!this.state.monster || this.state.monster.health <= 0) {
+            break;
+          }
+        }
+      });
+
+      if (Date.now() - this.lastSaveTime >= SAVE_INTERVAL_MS) {
+        this.saveGame();
+      }
     }
 
     createCursor() {
@@ -921,26 +981,27 @@
     createShop() {
       this.shopRoot = this.add.container(1250, 34);
       this.shopRoot.add(this.add.rectangle(0, 0, 470, 886, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
+      this.shopHeader = this.add.container(0, 0);
 
       const title = new SpriteText(this, 24, 20, "WAR CAMP", {
         scale: 2,
         tint: 0xf8fafc,
       });
-      this.shopRoot.add(title);
-      this.shopRoot.add(this.add.image(368, 18, "sheet", this.uiFrames.card).setOrigin(0).setScale(2.6).setTint(0x111827).setAlpha(0.7));
-      this.shopRoot.add(this.add.image(380, 28, "sheet", this.uiFrames.arrow).setOrigin(0).setScale(2).setTint(0x93c5fd).setAlpha(0.8));
+      this.shopHeader.add(title);
+      this.shopHeader.add(this.add.image(368, 18, "sheet", this.uiFrames.card).setOrigin(0).setScale(2.6).setTint(0x111827).setAlpha(0.7));
+      this.shopHeader.add(this.add.image(380, 28, "sheet", this.uiFrames.arrow).setOrigin(0).setScale(2).setTint(0x93c5fd).setAlpha(0.8));
 
       const subtitle = new SpriteText(this, 24, 62, "BUILD YOUR IDLE ARMY", {
         scale: 1,
         tint: 0x94a3b8,
       });
-      this.shopRoot.add(subtitle);
+      this.shopHeader.add(subtitle);
 
       this.saveStatusLabel = new SpriteText(this, 24, 100, "SAVE READY", {
         scale: 1,
         tint: 0x86efac,
       });
-      this.shopRoot.add(this.saveStatusLabel);
+      this.shopHeader.add(this.saveStatusLabel);
 
       const actionSpecs = [
         {
@@ -990,7 +1051,7 @@
         hit.on("pointerover", () => bg.setFillStyle(0x111111, 1));
         hit.on("pointerout", () => bg.setFillStyle(0x090909, 1));
         this.attachTooltip(hit, () => this.getActionTooltip(spec.key));
-        this.shopRoot.add(button);
+        this.shopHeader.add(button);
       });
 
       this.shopViewportTop = 140;
@@ -998,6 +1059,7 @@
       this.shopContentHeight = 2140;
       this.shopContent = this.add.container(0, this.shopViewportTop);
       this.shopRoot.add(this.shopContent);
+      this.shopRoot.add(this.shopHeader);
 
       const maskGraphics = this.make.graphics({ x: 0, y: 0, add: false });
       maskGraphics.fillRect(1250 + 20, 34 + this.shopViewportTop, 430, this.shopViewportHeight);
@@ -2452,6 +2514,7 @@
       };
 
       this.lastUiSnapshot = "";
+      this.lastSimulationTime = performance.now();
       this.pendingChestReward = null;
       this.lootModalOpen = false;
       this.lootModal.setVisible(false);
@@ -2479,8 +2542,8 @@
       });
     }
 
-    update(_, delta) {
-      const dt = delta / 1000;
+    update() {
+      const dt = this.stepSimulationClock();
       const pointer = this.input.activePointer;
 
       if (this.cursorSprite && this.cursorShadow) {
@@ -2499,36 +2562,9 @@
         }
       }
 
-      if (this.lootModalOpen) {
+      if (this.lootModalOpen || this.settingsModalOpen) {
         this.updateTooltipPosition(pointer);
         return;
-      }
-
-      if (this.settingsModalOpen) {
-        this.updateTooltipPosition(pointer);
-        return;
-      }
-
-      this.getUnitKeys().forEach((key) => {
-        if ((this.state[key] ?? 0) <= 0) {
-          this.unitAttackTimers[key] = this.getUnitAttackInterval(key);
-          return;
-        }
-
-        this.unitAttackTimers[key] -= dt;
-
-        while (this.unitAttackTimers[key] <= 0) {
-          this.unitAttackTimers[key] += this.getUnitAttackInterval(key);
-          this.attackMonsterWithUnit(key);
-
-          if (!this.state.monster || this.state.monster.health <= 0) {
-            break;
-          }
-        }
-      });
-
-      if (this.time.now - this.lastSaveTime >= SAVE_INTERVAL_MS) {
-        this.saveGame();
       }
 
       this.monsterGlow.rotation += dt * 0.2;
