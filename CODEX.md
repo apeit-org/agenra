@@ -62,6 +62,7 @@ Open `http://localhost:8000`.
 - Security note: the contract and burn receipt verification can be hardened, but the browser game remains client-side state; true anti-cheat requires authoritative backend or on-chain gameplay state, not just frontend checks.
 - Current hardening: claim fees are accumulated and withdrawn separately, and reincarnation burns now carry a nonce so the game can reject replayed burn receipts.
 - The deployment guide should include an explicit frontend publish flow: set the deployed token address, verify locally, upload the static root unchanged, and test wallet behavior again on the live HTTPS domain.
+- Boss weapon rewards must not be lost during silent/background simulation; if a boss dies while the tab is hidden or unfocused, auto-claim the chest reward instead of discarding it.
 
 ## Working Notes
 

@@ -2227,6 +2227,15 @@
       this.refreshUi(true);
     }
 
+    claimChestRewardDirect(reward) {
+      if (!reward) {
+        return;
+      }
+
+      this.state.gold += reward.bonusGold;
+      this.storeWeaponReward(reward.weapon);
+    }
+
     getUnitCost(key) {
       const config = this.unitConfigs[key];
       const priceCount = this.getUnitPriceCount(key);
@@ -2500,6 +2509,9 @@
       this.saveGame();
 
       if (silent) {
+        if (chestReward) {
+          this.claimChestRewardDirect(chestReward);
+        }
         this.spawnMonster();
       } else {
         this.pendingSpawn = this.time.delayedCall(500, () => {
