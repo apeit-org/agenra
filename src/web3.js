@@ -35,7 +35,6 @@
     network: document.getElementById("wallet-network"),
     balance: document.getElementById("wallet-balance"),
     preview: document.getElementById("wallet-preview"),
-    fee: document.getElementById("wallet-fee"),
     streak: document.getElementById("wallet-streak"),
   };
 
@@ -111,20 +110,17 @@
     if (!state.contract || !state.wallet) {
       ui.balance.textContent = "0";
       ui.preview.textContent = "0 AGE";
-      ui.fee.textContent = "0 ETH";
       ui.streak.textContent = "DAY 1 X1";
       setButtonsEnabled(false);
       return;
     }
 
-    const [balance, fee, preview] = await Promise.all([
+    const [balance, preview] = await Promise.all([
       state.contract.balanceOf(state.wallet),
-      state.contract.claimFeeWei(),
       state.contract.previewClaim(state.wallet),
     ]);
 
     ui.balance.textContent = ethers.formatUnits(balance, 18);
-    ui.fee.textContent = `${ethers.formatEther(fee)} ETH`;
 
     const reward = preview.reward ?? preview[0];
     const streakDay = Number(preview.streakDay ?? preview[1]);
