@@ -981,7 +981,10 @@
     createShop() {
       this.shopRoot = this.add.container(1250, 34);
       this.shopRoot.add(this.add.rectangle(0, 0, 470, 886, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
-      this.shopHeader = this.add.container(0, 0);
+      this.shopHeader = this.add.container(1250, 34);
+      this.shopHeader.setDepth(80);
+      this.shopHeader.add(this.add.rectangle(20, 16, 430, 144, 0x020202, 0.995).setOrigin(0).setStrokeStyle(2, 0x374151, 0.78));
+      this.shopHeader.add(this.add.rectangle(20, 162, 430, 2, 0x1f2937, 1).setOrigin(0));
 
       const title = new SpriteText(this, 24, 20, "WAR CAMP", {
         scale: 2,
@@ -997,7 +1000,7 @@
       });
       this.shopHeader.add(subtitle);
 
-      this.saveStatusLabel = new SpriteText(this, 24, 100, "SAVE READY", {
+      this.saveStatusLabel = new SpriteText(this, 24, 134, "SAVE READY", {
         scale: 1,
         tint: 0x86efac,
       });
@@ -1007,7 +1010,7 @@
         {
           key: "config-run",
           x: 196,
-          y: 94,
+          y: 88,
           width: 74,
           icon: this.uiFrames.settings,
           tint: 0x93c5fd,
@@ -1016,7 +1019,7 @@
         {
           key: "save-run",
           x: 282,
-          y: 94,
+          y: 88,
           width: 74,
           icon: this.uiFrames.save,
           tint: 0x86efac,
@@ -1029,7 +1032,7 @@
         {
           key: "reset-run",
           x: 368,
-          y: 94,
+          y: 88,
           width: 74,
           icon: this.uiFrames.reset,
           tint: 0xf87171,
@@ -1054,12 +1057,11 @@
         this.shopHeader.add(button);
       });
 
-      this.shopViewportTop = 140;
-      this.shopViewportHeight = 720;
+      this.shopViewportTop = 182;
+      this.shopViewportHeight = 678;
       this.shopContentHeight = 2140;
       this.shopContent = this.add.container(0, this.shopViewportTop);
       this.shopRoot.add(this.shopContent);
-      this.shopRoot.add(this.shopHeader);
 
       const maskGraphics = this.make.graphics({ x: 0, y: 0, add: false });
       maskGraphics.fillRect(1250 + 20, 34 + this.shopViewportTop, 430, this.shopViewportHeight);
