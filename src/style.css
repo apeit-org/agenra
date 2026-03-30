@@ -20,9 +20,118 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   padding: 8px;
   box-sizing: border-box;
   cursor: none;
+}
+
+#wallet-panel {
+  width: min(320px, 22vw);
+  min-width: 280px;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.wallet-card {
+  width: 100%;
+  background:
+    linear-gradient(180deg, rgba(18, 21, 29, 0.96), rgba(5, 6, 10, 0.96)),
+    #05070b;
+  border: 2px solid rgba(111, 144, 255, 0.32);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.48),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  padding: 18px 18px 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: default;
+}
+
+.wallet-kicker,
+.wallet-title,
+.wallet-status,
+.wallet-note,
+.wallet-label,
+.wallet-card strong,
+.wallet-card button,
+.wallet-card code {
+  font-family: monospace;
+}
+
+.wallet-kicker {
+  margin: 0;
+  color: #7dd3fc;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+}
+
+.wallet-title {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.wallet-status {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.wallet-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.wallet-card button {
+  border: 1px solid rgba(125, 211, 252, 0.32);
+  background: #090c14;
+  color: #f8fafc;
+  padding: 10px 12px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.wallet-card button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.wallet-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 10px 0 4px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.wallet-label {
+  display: block;
+  color: #94a3b8;
+  font-size: 11px;
+  margin-bottom: 4px;
+  letter-spacing: 0.08em;
+}
+
+.wallet-card strong {
+  color: #f8fafc;
+  font-size: 14px;
+  word-break: break-word;
+}
+
+.wallet-note {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 #game-root {
@@ -41,4 +150,32 @@ canvas {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   cursor: none;
+}
+
+@media (max-width: 1280px) {
+  body {
+    overflow: auto;
+    align-items: flex-start;
+  }
+
+  #game-shell {
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    flex-direction: column;
+  }
+
+  #wallet-panel {
+    width: min(100%, 960px);
+    min-width: 0;
+    height: auto;
+  }
+
+  .wallet-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #game-root {
+    min-height: 70vh;
+  }
 }

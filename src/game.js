@@ -226,6 +226,23 @@
         resurrections: 0,
         soundVolume: 0.4,
         musicVolume: 0.35,
+        unitPriceCounts: {
+          militia: 1,
+          archer: 0,
+          knight: 0,
+          rogue: 0,
+          mage: 0,
+          priest: 0,
+          berserker: 0,
+          warlock: 0,
+          paladin: 0,
+        },
+        upgradePriceLevels: {
+          weapon: 0,
+          drum: 0,
+          contract: 0,
+          banner: 0,
+        },
         inventory: [],
         equippedWeapon: null,
       };
@@ -237,6 +254,8 @@
         ...savedState,
         monster: null,
       };
+      this.state.unitPriceCounts = savedState?.unitPriceCounts ?? this.deriveUnitPriceCounts(savedState);
+      this.state.upgradePriceLevels = savedState?.upgradePriceLevels ?? this.deriveUpgradePriceLevels(savedState);
 
       this.unitFrames = {
         soldiers: [
@@ -403,11 +422,17 @@
       this.refreshArmy();
       this.refreshUi(true);
       this.startBackgroundLoop();
+      window.addEventListener("agenra:web3-reincarnate", this.handleWeb3Reincarnate);
 
       this.scale.on("resize", () => this.refreshUi(true));
       this.events.on("shutdown", () => this.saveGame());
+      this.events.on("shutdown", () => window.removeEventListener("agenra:web3-reincarnate", this.handleWeb3Reincarnate));
       window.addEventListener("beforeunload", this.handleBeforeUnload);
     }
+
+    handleWeb3Reincarnate = () => {
+      this.applyWeb3Reincarnation();
+    };
 
     handleBeforeUnload = () => {
       this.saveGame();
@@ -1018,6 +1043,78 @@
       };
     }
 
+    deriveUnitPriceCounts(savedState = {}) {
+      const source = savedState ?? {};
+
+      return {
+        militia: source.militia ?? 1,
+        archer: source.archer ?? 0,
+        knight: source.knight ?? 0,
+        rogue: source.rogue ?? 0,
+        mage: source.mage ?? 0,
+        priest: source.priest ?? 0,
+        berserker: source.berserker ?? 0,
+        warlock: source.warlock ?? 0,
+        paladin: source.paladin ?? 0,
+      };
+    }
+
+    deriveUpgradePriceLevels(savedState = {}) {
+      const source = savedState ?? {};
+
+      return {
+        weapon: source.weaponLevel ?? 0,
+        drum: source.drumLevel ?? 0,
+        contract: source.contractLevel ?? 0,
+        banner: source.bannerLevel ?? 0,
+      };
+    }
+
+    getUnitPriceCount(key) {
+      return this.state.unitPriceCounts?.[key] ?? 0;
+    }
+
+    getUpgradePriceLevel(key) {
+      return this.state.upgradePriceLevels?.[key] ?? 0;
+    }
+
+    increaseUnitPriceCount(key) {
+      this.state.unitPriceCounts[key] = this.getUnitPriceCount(key) + 1;
+    }
+
+    increaseUpgradePriceLevel(key) {
+      this.state.upgradePriceLevels[key] = this.getUpgradePriceLevel(key) + 1;
+    }
+
+    applyWeb3Reincarnation() {
+      this.state.unitPriceCounts = {
+        militia: 0,
+        archer: 0,
+        knight: 0,
+        rogue: 0,
+        mage: 0,
+        priest: 0,
+        berserker: 0,
+        warlock: 0,
+        paladin: 0,
+      };
+      this.state.upgradePriceLevels = {
+        weapon: 0,
+        drum: 0,
+        contract: 0,
+        banner: 0,
+      };
+      this.saveStatusLabel?.setText("AGE BURNED");
+      this.saveStatusLabel?.setTintColor(0xfbbf24);
+      this.time.delayedCall(1600, () => {
+        this.saveStatusLabel?.setText("SAVE READY");
+        this.saveStatusLabel?.setTintColor(0x86efac);
+      });
+      this.saveGame();
+      this.refreshUi(true);
+      this.spawnFloatingText(1180, 688, "PRICE RESET", 0xfbbf24);
+    }
+
     createShop() {
       this.shopRoot = this.add.container(1250, 34);
       this.shopRoot.add(this.add.rectangle(0, 0, 470, 886, 0x020202, 0.97).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
@@ -1138,6 +1235,7 @@
           onBuy: () => {
             this.state.gold -= this.getUnitCost("militia");
             this.state.militia += 1;
+            this.increaseUnitPriceCount("militia");
             this.refreshArmy();
           },
         },
@@ -1156,6 +1254,7 @@
           onBuy: () => {
             this.state.gold -= this.getUnitCost("archer");
             this.state.archer += 1;
+            this.increaseUnitPriceCount("archer");
             this.refreshArmy();
           },
         },
@@ -1174,6 +1273,7 @@
           onBuy: () => {
             this.state.gold -= this.getUnitCost("knight");
             this.state.knight += 1;
+            this.increaseUnitPriceCount("knight");
             this.refreshArmy();
           },
         },
@@ -1192,6 +1292,7 @@
           onBuy: () => {
             this.state.gold -= this.getUnitCost("rogue");
             this.state.rogue += 1;
+            this.increaseUnitPriceCount("rogue");
             this.refreshArmy();
           },
         },
@@ -1210,6 +1311,7 @@
           onBuy: () => {
             this.state.gold -= this.getUnitCost("mage");
             this.state.mage += 1;
+            this.increaseUnitPriceCount("mage");
             this.refreshArmy();
           },
         },
@@ -1228,6 +1330,7 @@
           onBuy: () => {
             this.state.gold -= this.getUnitCost("priest");
             this.state.priest += 1;
+            this.increaseUnitPriceCount("priest");
             this.refreshArmy();
           },
         },
@@ -1246,6 +1349,7 @@
           onBuy: () => {
             this.state.gold -= this.getUnitCost("berserker");
             this.state.berserker += 1;
+            this.increaseUnitPriceCount("berserker");
             this.refreshArmy();
           },
         },
@@ -1264,6 +1368,7 @@
           onBuy: () => {
             this.state.gold -= this.getUnitCost("warlock");
             this.state.warlock += 1;
+            this.increaseUnitPriceCount("warlock");
             this.refreshArmy();
           },
         },
@@ -1282,6 +1387,7 @@
           onBuy: () => {
             this.state.gold -= this.getUnitCost("paladin");
             this.state.paladin += 1;
+            this.increaseUnitPriceCount("paladin");
             this.refreshArmy();
           },
         },
@@ -1300,6 +1406,7 @@
           onBuy: () => {
             this.state.gold -= this.getWeaponCost();
             this.state.weaponLevel += 1;
+            this.increaseUpgradePriceLevel("weapon");
           },
         },
         {
@@ -1317,6 +1424,7 @@
           onBuy: () => {
             this.state.gold -= this.getDrumCost();
             this.state.drumLevel += 1;
+            this.increaseUpgradePriceLevel("drum");
           },
         },
         {
@@ -1334,6 +1442,7 @@
           onBuy: () => {
             this.state.gold -= this.getContractCost();
             this.state.contractLevel += 1;
+            this.increaseUpgradePriceLevel("contract");
           },
         },
         {
@@ -1351,6 +1460,7 @@
           onBuy: () => {
             this.state.gold -= this.getBannerCost();
             this.state.bannerLevel += 1;
+            this.increaseUpgradePriceLevel("banner");
           },
         },
         {
@@ -2050,24 +2160,24 @@
 
     getUnitCost(key) {
       const config = this.unitConfigs[key];
-      const owned = this.state[key] ?? 0;
-      return Math.floor(config.baseCost * Math.pow(config.growth, owned));
+      const priceCount = this.getUnitPriceCount(key);
+      return Math.floor(config.baseCost * Math.pow(config.growth, priceCount));
     }
 
     getWeaponCost() {
-      return Math.floor(45 * Math.pow(1.72, this.state.weaponLevel));
+      return Math.floor(45 * Math.pow(1.72, this.getUpgradePriceLevel("weapon")));
     }
 
     getDrumCost() {
-      return Math.floor(80 * Math.pow(1.82, this.state.drumLevel));
+      return Math.floor(80 * Math.pow(1.82, this.getUpgradePriceLevel("drum")));
     }
 
     getContractCost() {
-      return Math.floor(120 * Math.pow(1.92, this.state.contractLevel));
+      return Math.floor(120 * Math.pow(1.92, this.getUpgradePriceLevel("contract")));
     }
 
     getBannerCost() {
-      return Math.floor(95 * Math.pow(1.82, this.state.bannerLevel));
+      return Math.floor(95 * Math.pow(1.82, this.getUpgradePriceLevel("banner")));
     }
 
     getResurrectionGain() {
@@ -2532,6 +2642,8 @@
         resurrections: this.state.resurrections,
         soundVolume: this.state.soundVolume,
         musicVolume: this.state.musicVolume,
+        unitPriceCounts: this.state.unitPriceCounts,
+        upgradePriceLevels: this.state.upgradePriceLevels,
         inventory: this.state.inventory,
         equippedWeapon: this.state.equippedWeapon,
         savedAt: Date.now(),
@@ -2574,6 +2686,8 @@
         ...overrides,
         monster: null,
       };
+      this.state.unitPriceCounts = overrides.unitPriceCounts ?? this.deriveUnitPriceCounts(this.state);
+      this.state.upgradePriceLevels = overrides.upgradePriceLevels ?? this.deriveUpgradePriceLevels(this.state);
 
       this.lastUiSnapshot = "";
       this.lastSimulationTime = Date.now();

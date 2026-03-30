@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agenra Base Deployment Guide</title>
+    <style>
+      :root {
+        --bg: #071019;
+        --panel: #0f1722;
+        --line: #274154;
+        --ink: #e5eef7;
+        --muted: #8ca2b5;
+        --accent: #7dd3fc;
+        --warn: #fbbf24;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: linear-gradient(180deg, #05080d, var(--bg));
+        color: var(--ink);
+        font-family: "Courier New", monospace;
+        line-height: 1.55;
+      }
+
+      main {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 40px 32px 72px;
+      }
+
+      h1, h2, h3 { line-height: 1.2; margin: 0 0 12px; }
+      h1 { font-size: 34px; }
+      h2 {
+        margin-top: 34px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        font-size: 22px;
+      }
+      h3 { margin-top: 24px; font-size: 16px; color: var(--accent); }
+      p, li { color: var(--ink); }
+      .lead { color: var(--muted); margin: 12px 0 0; }
+      .panel {
+        margin-top: 20px;
+        padding: 18px 20px;
+        background: rgba(15, 23, 34, 0.92);
+        border: 1px solid var(--line);
+      }
+      .note { color: var(--warn); }
+      code, pre {
+        font-family: "Courier New", monospace;
+        background: rgba(4, 11, 18, 0.92);
+      }
+      code { padding: 2px 4px; }
+      pre {
+        padding: 14px 16px;
+        overflow-x: auto;
+        border: 1px solid rgba(125, 211, 252, 0.15);
+      }
+      a { color: var(--accent); text-decoration: none; }
+      ul, ol { padding-left: 20px; }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 14px;
+      }
+      th, td {
+        border: 1px solid var(--line);
+        padding: 10px 12px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th { color: var(--accent); background: rgba(8, 15, 24, 0.92); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Agenra Base Deployment Guide</h1>
+      <p class="lead">
+        This guide covers the current repo layout: a static Phaser game, a Base ERC-20 contract with daily streak claims, a
+        one-token reincarnation burn, and a wallet panel that talks to the deployed contract.
+      </p>
+
+      <div class="panel">
+        <strong>Important design note</strong>
+        <p>
+          The contract uses a configurable <code>claimFeeWei</code> instead of a live USD oracle. That means the "1 cent"
+          requirement is implemented as an owner-managed wei amount that you update when ETH price changes.
+        </p>
+      </div>
+
+      <h2>What This Repo Now Contains</h2>
+      <ul>
+        <li><code>contracts/src/AgenraToken.sol</code>: AGE token, daily claim logic, 1% owner mint, 1 token burn for reincarnation.</li>
+        <li><code>src/web3.js</code>: browser wallet connect, Base chain switch, claim, and burn hook.</li>
+        <li><code>src/game.js</code>: local game price-reset hook that preserves units and upgrade power.</li>
+      </ul>
+
+      <h2>Token Rules Implemented</h2>
+      <table>
+        <tr><th>Rule</th><th>Current implementation</th></tr>
+        <tr><td>Chain</td><td>Base mainnet target, Base Sepolia recommended for first test deployment.</td></tr>
+        <tr><td>Name / symbol</td><td><code>Agenra</code> / <code>AGE</code></td></tr>
+        <tr><td>Max supply</td><td><code>1,000,000,000,000 AGE</code></td></tr>
+        <tr><td>Owner allocation at deploy</td><td><code>1%</code> of max supply minted to the initial owner</td></tr>
+        <tr><td>Daily reward</td><td><code>streakDay x multiplier</code></td></tr>
+        <tr><td>Multiplier rule</td><td>Starts at <code>1</code>, increases by <code>1</code> every 7 streak days, caps at <code>12</code></td></tr>
+        <tr><td>Miss a day</td><td>Next claim resets to day <code>1</code>, multiplier <code>1</code></td></tr>
+        <tr><td>Max streak day</td><td><code>1000</code></td></tr>
+        <tr><td>Claim payment</td><td>Gas + <code>claimFeeWei</code> sent to treasury/owner</td></tr>
+        <tr><td>Reincarnation burn</td><td><code>1 AGE</code> burned on-chain, then local game prices reset without removing units</td></tr>
+      </table>
+
+      <h2>Prerequisites</h2>
+      <ol>
+        <li>Have a Base-compatible wallet funded for deployment and testing.</li>
+        <li>Install Foundry if it is not already installed.</li>
+        <li>Create a Basescan API key if you want source verification.</li>
+        <li>Decide the treasury address. If omitted during deployment, use your owner wallet.</li>
+      </ol>
+
+      <h2>Configure Environment</h2>
+      <ol>
+        <li>Copy <code>.env.example</code> to <code>.env</code>.</li>
+        <li>Set <code>PRIVATE_KEY</code> for the deployer wallet.</li>
+        <li>Set <code>INITIAL_OWNER</code> to the wallet that should receive the 1% initial supply.</li>
+        <li>Set <code>TREASURY</code> to the address that should receive claim fees.</li>
+        <li>Set <code>CLAIM_FEE_WEI</code> to the current wei value you want to approximate USD $0.01.</li>
+      </ol>
+
+      <h3>Example</h3>
+      <pre><code>cp .env.example .env
+source .env</code></pre>
+
+      <h2>Build The Contract</h2>
+      <pre><code>forge build</code></pre>
+
+      <h2>Deploy To Base Sepolia First</h2>
+      <p>Test before mainnet. Use Base Sepolia first by swapping the RPC URL:</p>
+      <pre><code>forge create contracts/src/AgenraToken.sol:AgenraToken \
+  --rpc-url $BASE_SEPOLIA_RPC_URL \
+  --private-key $PRIVATE_KEY \
+  --constructor-args $INITIAL_OWNER $TREASURY $CLAIM_FEE_WEI \
+  --broadcast</code></pre>
+
+      <p>If you want verification and have a Basescan API key:</p>
+      <pre><code>forge create contracts/src/AgenraToken.sol:AgenraToken \
+  --rpc-url $BASE_SEPOLIA_RPC_URL \
+  --private-key $PRIVATE_KEY \
+  --constructor-args $INITIAL_OWNER $TREASURY $CLAIM_FEE_WEI \
+  --broadcast \
+  --verify \
+  --etherscan-api-key $BASESCAN_API_KEY</code></pre>
+
+      <h2>Deploy To Base Mainnet</h2>
+      <pre><code>forge create contracts/src/AgenraToken.sol:AgenraToken \
+  --rpc-url $BASE_RPC_URL \
+  --private-key $PRIVATE_KEY \
+  --constructor-args $INITIAL_OWNER $TREASURY $CLAIM_FEE_WEI \
+  --broadcast \
+  --verify \
+  --etherscan-api-key $BASESCAN_API_KEY</code></pre>
+
+      <h2>Post-Deploy Contract Tasks</h2>
+      <ol>
+        <li>Copy the deployed contract address.</li>
+        <li>Open <code>src/web3.js</code>.</li>
+        <li>Set <code>CONFIG.tokenAddress</code> to the deployed contract.</li>
+        <li>If you want to update the 1-cent fee later, call <code>setClaimFeeWei</code> from the owner wallet.</li>
+        <li>Test <code>claimDaily()</code> and <code>burnForReincarnation()</code> on Base Sepolia before using mainnet.</li>
+      </ol>
+
+      <h3>Frontend address update</h3>
+      <pre><code>const CONFIG = {
+  chainId: 8453,
+  chainHex: "0x2105",
+  chainName: "Base",
+  rpcUrl: "https://mainnet.base.org",
+  explorerUrl: "https://basescan.org",
+  tokenAddress: "PASTE_DEPLOYED_CONTRACT_ADDRESS_HERE"
+};</code></pre>
+
+      <h2>Run The Game Locally</h2>
+      <pre><code>python3 -m http.server 8000</code></pre>
+      <p>Then open <code>http://localhost:8000</code>, connect your wallet, claim AGE, and test the burn-triggered price reset.</p>
+
+      <h2>Deploy The Static Site</h2>
+      <p>
+        This repo is a pure static site. You can host it on any static provider that supports custom domains. Upload the repo
+        contents so that <code>index.html</code> is served at the root and the MP3 file remains accessible.
+      </p>
+
+      <h3>What the host must serve</h3>
+      <ul>
+        <li><code>index.html</code></li>
+        <li><code>src/</code> assets and scripts</li>
+        <li><code>monochrome_packed.png</code></li>
+        <li><code>Idle Crown Circuit.mp3</code></li>
+      </ul>
+
+      <h2>Point agenra.xyz From GoDaddy</h2>
+      <ol>
+        <li>Open the DNS manager for <code>agenra.xyz</code> in GoDaddy.</li>
+        <li>Set the apex/root record <code>@</code> to the A record value required by your hosting provider.</li>
+        <li>Set the <code>www</code> record to the CNAME target required by your hosting provider, or point it to <code>@</code> if the provider says to do that.</li>
+        <li>Wait for DNS propagation.</li>
+        <li>Enable HTTPS at the hosting provider after the DNS resolves.</li>
+      </ol>
+
+      <div class="panel">
+        <strong>DNS caution</strong>
+        <p class="note">
+          The exact A record IP and CNAME target depend on the static host you choose. Use the values your host gives you;
+          do not hardcode values from another platform.
+        </p>
+      </div>
+
+      <h2>Recommended Test Checklist</h2>
+      <ol>
+        <li>Connect wallet on Base Sepolia.</li>
+        <li>Claim on day 1 and confirm <code>1 AGE</code>.</li>
+        <li>Advance one day and confirm day 2 gives <code>2 AGE</code>.</li>
+        <li>Advance to day 8 and confirm the formula becomes <code>8 x 2</code>.</li>
+        <li>Miss a day and confirm the next claim resets to day <code>1 x 1</code>.</li>
+        <li>Burn <code>1 AGE</code> and verify the game keeps units but resets purchase prices.</li>
+      </ol>
+
+      <h2>References</h2>
+      <ul>
+        <li><a href="https://docs.base.org/cookbook/testing-onchain-apps">Base docs: Deploy on Base</a></li>
+        <li><a href="https://docs.base.org/builderkits/onchainkit/config/is-base">Base docs: Base chain IDs</a></li>
+        <li><a href="https://docs.openzeppelin.com/contracts/">OpenZeppelin contracts docs</a></li>
+      </ul>
+    </main>
+  </body>
+  </html>
