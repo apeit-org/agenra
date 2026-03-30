@@ -410,6 +410,7 @@
       this.lastSimulationTime = Date.now();
       this.backgroundTickId = null;
       this.music = null;
+      this.pendingBackgroundLootNotice = null;
 
       this.createBackdrop();
       this.createStage();
@@ -425,10 +426,14 @@
       this.refreshUi(true);
       this.startBackgroundLoop();
       window.addEventListener("agenra:web3-reincarnate", this.handleWeb3Reincarnate);
+      window.addEventListener("focus", this.handleWindowFocus);
+      document.addEventListener("visibilitychange", this.handleVisibilityChange);
 
       this.scale.on("resize", () => this.refreshUi(true));
       this.events.on("shutdown", () => this.saveGame());
       this.events.on("shutdown", () => window.removeEventListener("agenra:web3-reincarnate", this.handleWeb3Reincarnate));
+      this.events.on("shutdown", () => window.removeEventListener("focus", this.handleWindowFocus));
+      this.events.on("shutdown", () => document.removeEventListener("visibilitychange", this.handleVisibilityChange));
       window.addEventListener("beforeunload", this.handleBeforeUnload);
     }
 
@@ -451,6 +456,54 @@
     handleBeforeUnload = () => {
       this.saveGame();
     };
+
+    handleWindowFocus = () => {
+      this.flushBackgroundLootNotice();
+    };
+
+    handleVisibilityChange = () => {
+      if (!document.hidden) {
+        this.flushBackgroundLootNotice();
+      }
+    };
+
+    queueBackgroundLootNotice(reward) {
+      if (!reward?.weapon) {
+        return;
+      }
+
+      if (!this.pendingBackgroundLootNotice) {
+        this.pendingBackgroundLootNotice = {
+          count: 0,
+          gold: 0,
+          strongestWeapon: reward.weapon,
+        };
+      }
+
+      this.pendingBackgroundLootNotice.count += 1;
+      this.pendingBackgroundLootNotice.gold += reward.bonusGold;
+
+      if (reward.weapon.bonus > this.pendingBackgroundLootNotice.strongestWeapon.bonus) {
+        this.pendingBackgroundLootNotice.strongestWeapon = reward.weapon;
+      }
+    }
+
+    flushBackgroundLootNotice() {
+      if (!this.pendingBackgroundLootNotice || document.hidden || !document.hasFocus()) {
+        return;
+      }
+
+      const notice = this.pendingBackgroundLootNotice;
+      this.pendingBackgroundLootNotice = null;
+      this.saveStatusLabel?.setText(`BOSS LOOT X${notice.count}`);
+      this.saveStatusLabel?.setTintColor(0xfbbf24);
+      this.spawnFloatingText(1180, 688, `LOOT STORED +$${this.formatNumber(notice.gold)}`, 0xfbbf24);
+      this.spawnFloatingText(1180, 724, notice.strongestWeapon.name, notice.strongestWeapon.tint);
+      this.time.delayedCall(2200, () => {
+        this.saveStatusLabel?.setText("SAVE READY");
+        this.saveStatusLabel?.setTintColor(0x86efac);
+      });
+    }
 
     createBackdrop() {
       const floorFrames = [
@@ -2234,6 +2287,7 @@
 
       this.state.gold += reward.bonusGold;
       this.storeWeaponReward(reward.weapon);
+      this.queueBackgroundLootNotice(reward);
     }
 
     getUnitCost(key) {
@@ -2778,6 +2832,7 @@
       this.lootModal.setVisible(false);
       this.settingsModalOpen = false;
       this.settingsModal.setVisible(false);
+      this.pendingBackgroundLootNotice = null;
 
       if (this.pendingSpawn) {
         this.pendingSpawn.remove(false);

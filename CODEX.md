@@ -63,6 +63,7 @@ Open `http://localhost:8000`.
 - Current hardening: claim fees are accumulated and withdrawn separately, and reincarnation burns now carry a nonce so the game can reject replayed burn receipts.
 - The deployment guide should include an explicit frontend publish flow: set the deployed token address, verify locally, upload the static root unchanged, and test wallet behavior again on the live HTTPS domain.
 - Boss weapon rewards must not be lost during silent/background simulation; if a boss dies while the tab is hidden or unfocused, auto-claim the chest reward instead of discarding it.
+- Background boss loot should surface when the player returns: use the existing status area plus short floating text instead of silently storing rewards with no feedback.
 
 ## Working Notes
 
