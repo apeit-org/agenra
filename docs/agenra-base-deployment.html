@@ -229,6 +229,25 @@ source .env</code></pre>
         contents so that <code>index.html</code> is served at the root and the MP3 file remains accessible.
       </p>
 
+      <h3>Frontend deployment flow</h3>
+      <ol>
+        <li>Finish the contract deployment first and copy the final Base contract address.</li>
+        <li>Set <code>CONFIG.tokenAddress</code> in <code>src/web3.js</code> to that deployed address.</li>
+        <li>Keep the Base RPC and explorer values aligned with the network you are launching on. Use Base Sepolia while testing, then switch back to Base mainnet before production deploy.</li>
+        <li>Run the site locally with <code>python3 -m http.server 8000</code> and test wallet connect, claim preview, claim, burn, and the in-game price reset before uploading anything.</li>
+        <li>Upload the static files to your host so the root URL serves <code>index.html</code> over HTTPS.</li>
+        <li>After DNS resolves on <code>agenra.xyz</code>, open the live site and repeat the wallet test on the real domain because some wallets behave differently on localhost versus HTTPS production domains.</li>
+      </ol>
+
+      <h3>Frontend publish checklist</h3>
+      <ul>
+        <li>Serve <code>index.html</code> at the site root, not inside a subfolder unless you also rewrite asset paths.</li>
+        <li>Preserve relative file structure because the game loads <code>./src/game.js</code>, <code>./src/web3.js</code>, <code>./src/style.css</code>, <code>./monochrome_packed.png</code>, and <code>./Idle Crown Circuit.mp3</code> directly.</li>
+        <li>Serve the site over <code>https://</code>; injected browser wallets are commonly blocked or degraded on insecure origins.</li>
+        <li>Do not rely on a build step. This repo is meant to deploy as plain static files.</li>
+        <li>If you later prefer not to hardcode the token address in source, inject <code>window.AGENRA_WEB3_CONFIG</code> before loading <code>src/web3.js</code> and document that override in your host setup.</li>
+      </ul>
+
       <h3>What the host must serve</h3>
       <ul>
         <li><code>index.html</code></li>
