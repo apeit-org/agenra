@@ -166,16 +166,16 @@ source .env</code></pre>
 
       <h2>Get Base Sepolia ETH</h2>
       <ol>
-        <li>Open the official Base network docs for Base Sepolia network information.</li>
-        <li>Open the official Base faucet page from the Base docs.</li>
+        <li>Open the current Base network information page and confirm the Base Sepolia values listed there.</li>
+        <li>Open the current Base faucet page from the Base docs.</li>
         <li>Connect the wallet you will use for testing.</li>
         <li>Request Base Sepolia ETH from the faucet.</li>
         <li>Wait for the faucet transfer to arrive before testing deploy, claim, or burn flows.</li>
       </ol>
       <p>Official references:</p>
       <ul>
-        <li><a href="https://docs.base.org/base-chain/network-information/base-sepolia">Base docs: Base Sepolia network information</a></li>
-        <li><a href="https://docs.base.org/tools/network-faucets">Base docs: network faucets</a></li>
+        <li><a href="https://docs.base.org/network-information">Base docs: current Base network information</a></li>
+        <li><a href="https://docs.base.org/base-chain/tools/network-faucets">Base docs: current network faucets page</a></li>
       </ul>
 
       <h2>Deploy To Base Mainnet</h2>
@@ -328,6 +328,18 @@ source .env</code></pre>
         <li>Switch the wallet to Base Sepolia before testing deployment or claiming faucet ETH.</li>
       </ol>
 
+      <div class="panel">
+        <strong>Manual fallback</strong>
+        <p>
+          If a Base documentation link changes again, you can still add the network manually with these values:
+          <code>Network Name: Base Sepolia</code>,
+          <code>RPC: https://sepolia.base.org</code>,
+          <code>Chain ID: 84532</code>,
+          <code>Currency: ETH</code>,
+          <code>Explorer: https://sepolia-explorer.base.org</code>.
+        </p>
+      </div>
+
       <h3>Exact faucet steps for Base Sepolia ETH</h3>
       <ol>
         <li>Open the Coinbase Developer Platform faucet from the official Base faucet page.</li>
@@ -351,7 +363,8 @@ source .env</code></pre>
       <h2>References</h2>
       <ul>
         <li><a href="https://docs.base.org/cookbook/testing-onchain-apps">Base docs: Deploy on Base</a></li>
-        <li><a href="https://docs.base.org/builderkits/onchainkit/config/is-base">Base docs: Base chain IDs</a></li>
+        <li><a href="https://docs.base.org/network-information">Base docs: current network information</a></li>
+        <li><a href="https://docs.base.org/base-chain/tools/network-faucets">Base docs: current network faucets</a></li>
         <li><a href="https://docs.openzeppelin.com/contracts/">OpenZeppelin contracts docs</a></li>
       </ul>
     </main>

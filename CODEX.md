@@ -40,6 +40,7 @@ Open `http://localhost:8000`.
 - AGE token branding should reuse `favicon.png` as the visible token logo in the site UI and as the hosted image URL for explorer/listing metadata.
 - Deployment docs should favor one explicit path over abstract hosting advice: GitHub Pages from the repo root with `.nojekyll`, custom-domain setup on `agenra.xyz`, and exact Base Sepolia faucet/network steps.
 - The wallet panel should keep the web3 UX minimal for players; do not expose internal fee values in the visible frontend unless there is a concrete gameplay reason.
+- Base docs links can move; the deployment guide should always include a manual Base Sepolia fallback with the raw network values so setup does not depend on one changing docs URL.
 
 ## Implementation Notes
 
