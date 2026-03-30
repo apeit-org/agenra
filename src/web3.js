@@ -20,8 +20,10 @@
     "function claimDaily() payable returns (uint256 reward)",
     "function burnForReincarnation() returns (uint256 burnedAmount)",
     "function claimFeeWei() view returns (uint256)",
+    "function reincarnationNonce(address account) view returns (uint256)",
     "function previewClaim(address account) view returns (uint256 reward, uint32 streakDay, uint16 multiplier, uint64 claimDay, bool alreadyClaimedToday, bool resetToDayOne)",
     "function balanceOf(address account) view returns (uint256)",
+    "event Reincarnated(address indexed account, uint256 burnedAmount, uint256 nonce)",
   ];
 
   const ui = {
@@ -195,12 +197,24 @@
       setBusy(true);
       setStatus("Burn transaction sent. Confirm in your wallet.");
       const tx = await state.contract.burnForReincarnation();
-      await tx.wait();
+      const receipt = await tx.wait();
+      const iface = new ethers.Interface(ABI);
+      const eventTopic = iface.getEvent("Reincarnated").topicHash;
+      const burnLog = receipt.logs.find((log) =>
+        log.address.toLowerCase() === CONFIG.tokenAddress.toLowerCase() && log.topics[0] === eventTopic
+      );
+
+      if (!burnLog) {
+        throw new Error("Burn event missing from receipt.");
+      }
+
+      const decoded = iface.decodeEventLog("Reincarnated", burnLog.data, burnLog.topics);
       window.dispatchEvent(new CustomEvent("agenra:web3-reincarnate", {
         detail: {
           wallet: state.wallet,
           txHash: tx.hash,
           contractAddress: CONFIG.tokenAddress,
+          nonce: decoded.nonce.toString(),
         },
       }));
       setStatus("1 AGE burned. Prices reset in game.");

@@ -15,9 +15,11 @@ contract AgenraToken {
     address public owner;
     address public treasury;
     uint256 public claimFeeWei;
+    uint256 public accruedFees;
 
     mapping(address => uint256) public balanceOf;
     mapping(address => mapping(address => uint256)) public allowance;
+    mapping(address => uint256) public reincarnationNonce;
 
     struct ClaimState {
         uint32 streakDay;
@@ -35,6 +37,7 @@ contract AgenraToken {
     error ZeroAddress();
     error InsufficientBalance();
     error InsufficientAllowance();
+    error AllowanceUnderflow();
 
     event Transfer(address indexed from, address indexed to, uint256 value);
     event Approval(address indexed owner, address indexed spender, uint256 value);
@@ -47,9 +50,10 @@ contract AgenraToken {
         uint64 claimDay,
         uint256 feePaid
     );
-    event Reincarnated(address indexed account, uint256 burnedAmount);
+    event Reincarnated(address indexed account, uint256 burnedAmount, uint256 nonce);
     event ClaimFeeUpdated(uint256 newClaimFeeWei);
     event TreasuryUpdated(address indexed newTreasury);
+    event FeesWithdrawn(address indexed treasury, uint256 amount);
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -73,6 +77,22 @@ contract AgenraToken {
     function approve(address spender, uint256 value) external returns (bool) {
         allowance[msg.sender][spender] = value;
         emit Approval(msg.sender, spender, value);
+        return true;
+    }
+
+    function increaseAllowance(address spender, uint256 addedValue) external returns (bool) {
+        uint256 nextAllowance = allowance[msg.sender][spender] + addedValue;
+        allowance[msg.sender][spender] = nextAllowance;
+        emit Approval(msg.sender, spender, nextAllowance);
+        return true;
+    }
+
+    function decreaseAllowance(address spender, uint256 subtractedValue) external returns (bool) {
+        uint256 currentAllowance = allowance[msg.sender][spender];
+        if (subtractedValue > currentAllowance) revert AllowanceUnderflow();
+        uint256 nextAllowance = currentAllowance - subtractedValue;
+        allowance[msg.sender][spender] = nextAllowance;
+        emit Approval(msg.sender, spender, nextAllowance);
         return true;
     }
 
@@ -116,7 +136,7 @@ contract AgenraToken {
         });
 
         _mint(msg.sender, reward);
-        _forwardFee(msg.value);
+        accruedFees += msg.value;
 
         emit DailyClaimed(msg.sender, reward, streakDay, multiplier, claimDay, msg.value);
     }
@@ -124,7 +144,17 @@ contract AgenraToken {
     function burnForReincarnation() external returns (uint256 burnedAmount) {
         burnedAmount = REINCARNATION_BURN_AMOUNT;
         _burn(msg.sender, burnedAmount);
-        emit Reincarnated(msg.sender, burnedAmount);
+        uint256 nextNonce = reincarnationNonce[msg.sender] + 1;
+        reincarnationNonce[msg.sender] = nextNonce;
+        emit Reincarnated(msg.sender, burnedAmount, nextNonce);
+    }
+
+    function withdrawFees(uint256 amount) external onlyOwner {
+        if (amount > accruedFees) revert InsufficientBalance();
+        accruedFees -= amount;
+        (bool success,) = payable(treasury).call{value: amount}("");
+        if (!success) revert TransferFailed();
+        emit FeesWithdrawn(treasury, amount);
     }
 
     function previewClaim(address account)
@@ -185,11 +215,6 @@ contract AgenraToken {
     function _multiplierForDay(uint32 streakDay) internal pure returns (uint16) {
         uint16 multiplier = uint16(((streakDay - 1) / 7) + 1);
         return multiplier > MAX_MULTIPLIER ? MAX_MULTIPLIER : multiplier;
-    }
-
-    function _forwardFee(uint256 amount) internal {
-        (bool success,) = payable(treasury).call{value: amount}("");
-        if (!success) revert TransferFailed();
     }
 
     function _transfer(address from, address to, uint256 value) internal {

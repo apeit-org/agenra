@@ -60,6 +60,7 @@ Open `http://localhost:8000`.
 - Music now comes from `Idle Crown Circuit.mp3`; start it on first interaction, tie it to `musicVolume`, and use wall-clock catch-up plus hidden-tab silent simulation so the run continues while the game stays open.
 - Web3 layer now exists in three parts: a self-contained Foundry contract in `contracts/src/AgenraToken.sol`, a static wallet panel in `src/web3.js`, and a game-side `agenra:web3-reincarnate` hook that resets price counters without deleting units.
 - Security note: the contract and burn receipt verification can be hardened, but the browser game remains client-side state; true anti-cheat requires authoritative backend or on-chain gameplay state, not just frontend checks.
+- Current hardening: claim fees are accumulated and withdrawn separately, and reincarnation burns now carry a nonce so the game can reject replayed burn receipts.
 
 ## Working Notes
 

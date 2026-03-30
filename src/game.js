@@ -226,6 +226,7 @@
         resurrections: 0,
         soundVolume: 0.4,
         musicVolume: 0.35,
+        consumedReincarnationNonces: {},
         unitPriceCounts: {
           militia: 1,
           archer: 0,
@@ -254,6 +255,7 @@
         ...savedState,
         monster: null,
       };
+      this.state.consumedReincarnationNonces = savedState?.consumedReincarnationNonces ?? {};
       this.state.unitPriceCounts = savedState?.unitPriceCounts ?? this.deriveUnitPriceCounts(savedState);
       this.state.upgradePriceLevels = savedState?.upgradePriceLevels ?? this.deriveUpgradePriceLevels(savedState);
 
@@ -1133,8 +1135,9 @@
       const txHash = detail?.txHash;
       const contractAddress = detail?.contractAddress;
       const wallet = detail?.wallet;
+      const nonce = BigInt(detail?.nonce ?? 0);
 
-      if (!ethers || !runtimeConfig?.rpcUrl || !txHash || !contractAddress || !wallet) {
+      if (!ethers || !runtimeConfig?.rpcUrl || !txHash || !contractAddress || !wallet || nonce <= 0n) {
         return false;
       }
 
@@ -1146,18 +1149,36 @@
           return false;
         }
 
-        const iface = new ethers.Interface(["event Reincarnated(address indexed account, uint256 burnedAmount)"]);
+        const iface = new ethers.Interface([
+          "event Reincarnated(address indexed account, uint256 burnedAmount, uint256 nonce)",
+          "function reincarnationNonce(address account) view returns (uint256)",
+        ]);
         const eventTopic = iface.getEvent("Reincarnated").topicHash;
         const targetAmount = ethers.parseUnits("1", 18);
+        const contract = new ethers.Contract(contractAddress, iface, provider);
+        const currentNonce = await contract.reincarnationNonce(wallet);
+        const consumedNonce = BigInt(this.state.consumedReincarnationNonces?.[wallet.toLowerCase()] ?? 0);
 
-        return receipt.logs.some((log) => {
+        if (currentNonce < nonce || nonce <= consumedNonce) {
+          return false;
+        }
+
+        const matched = receipt.logs.some((log) => {
           if (log.address.toLowerCase() !== contractAddress.toLowerCase() || log.topics[0] !== eventTopic) {
             return false;
           }
 
           const decoded = iface.decodeEventLog("Reincarnated", log.data, log.topics);
-          return decoded.account.toLowerCase() === wallet.toLowerCase() && decoded.burnedAmount === targetAmount;
+          return decoded.account.toLowerCase() === wallet.toLowerCase()
+            && decoded.burnedAmount === targetAmount
+            && decoded.nonce === nonce;
         });
+
+        if (matched) {
+          this.state.consumedReincarnationNonces[wallet.toLowerCase()] = nonce.toString();
+        }
+
+        return matched;
       } catch (_) {
         return false;
       }
@@ -2690,6 +2711,7 @@
         resurrections: this.state.resurrections,
         soundVolume: this.state.soundVolume,
         musicVolume: this.state.musicVolume,
+        consumedReincarnationNonces: this.state.consumedReincarnationNonces,
         unitPriceCounts: this.state.unitPriceCounts,
         upgradePriceLevels: this.state.upgradePriceLevels,
         inventory: this.state.inventory,

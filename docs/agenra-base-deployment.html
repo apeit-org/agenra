@@ -118,7 +118,8 @@
         <tr><td>Multiplier rule</td><td>Starts at <code>1</code>, increases by <code>1</code> every 7 streak days, caps at <code>12</code></td></tr>
         <tr><td>Miss a day</td><td>Next claim resets to day <code>1</code>, multiplier <code>1</code></td></tr>
         <tr><td>Max streak day</td><td><code>1000</code></td></tr>
-        <tr><td>Claim payment</td><td>Gas + <code>claimFeeWei</code> sent to treasury/owner</td></tr>
+        <tr><td>Claim payment</td><td>Gas + exact <code>claimFeeWei</code> paid into the contract</td></tr>
+        <tr><td>Fee withdrawal</td><td>Owner withdraws accumulated claim fees separately, so a bad treasury receiver cannot brick claims</td></tr>
         <tr><td>Reincarnation burn</td><td><code>1 AGE</code> burned on-chain, then local game prices reset without removing units</td></tr>
       </table>
 
@@ -135,7 +136,7 @@
         <li>Copy <code>.env.example</code> to <code>.env</code>.</li>
         <li>Set <code>PRIVATE_KEY</code> for the deployer wallet.</li>
         <li>Set <code>INITIAL_OWNER</code> to the wallet that should receive the 1% initial supply.</li>
-        <li>Set <code>TREASURY</code> to the address that should receive claim fees.</li>
+        <li>Set <code>TREASURY</code> to the address that should receive withdrawn claim fees.</li>
         <li>Set <code>CLAIM_FEE_WEI</code> to the current wei value you want to approximate USD $0.01.</li>
       </ol>
 
@@ -163,6 +164,20 @@ source .env</code></pre>
   --verify \
   --etherscan-api-key $BASESCAN_API_KEY</code></pre>
 
+      <h2>Get Base Sepolia ETH</h2>
+      <ol>
+        <li>Open the official Base network docs for Base Sepolia network information.</li>
+        <li>Open the official Base faucet page from the Base docs.</li>
+        <li>Connect the wallet you will use for testing.</li>
+        <li>Request Base Sepolia ETH from the faucet.</li>
+        <li>Wait for the faucet transfer to arrive before testing deploy, claim, or burn flows.</li>
+      </ol>
+      <p>Official references:</p>
+      <ul>
+        <li><a href="https://docs.base.org/base-chain/network-information/base-sepolia">Base docs: Base Sepolia network information</a></li>
+        <li><a href="https://docs.base.org/tools/network-faucets">Base docs: network faucets</a></li>
+      </ul>
+
       <h2>Deploy To Base Mainnet</h2>
       <pre><code>forge create contracts/src/AgenraToken.sol:AgenraToken \
   --rpc-url $BASE_RPC_URL \
@@ -178,6 +193,7 @@ source .env</code></pre>
         <li>Open <code>src/web3.js</code>.</li>
         <li>Set <code>CONFIG.tokenAddress</code> to the deployed contract.</li>
         <li>If you want to update the 1-cent fee later, call <code>setClaimFeeWei</code> from the owner wallet.</li>
+        <li>Withdraw accumulated fees to the configured treasury address with the owner wallet when needed.</li>
         <li>Test <code>claimDaily()</code> and <code>burnForReincarnation()</code> on Base Sepolia before using mainnet.</li>
       </ol>
 
@@ -186,6 +202,8 @@ source .env</code></pre>
         <li>The contract enforces an exact claim fee, not "at least", so users do not accidentally overpay.</li>
         <li>The deployer receives 1% of max supply only once in the constructor.</li>
         <li>Claims are capped by total supply and one claim per UTC day.</li>
+        <li>Claim fees now accumulate in the contract and are withdrawn separately, so treasury misconfiguration cannot break claims.</li>
+        <li>Each reincarnation burn now emits a wallet-specific nonce so the game can reject replayed burn proofs.</li>
         <li>The frontend now checks that the configured token address actually has bytecode before enabling actions.</li>
         <li>The browser game now verifies the <code>Reincarnated</code> event receipt before resetting local prices.</li>
         <li>Full anti-cheat is still impossible with browser-only local progression; moving authoritative state off the client is the next step if you want real security.</li>
