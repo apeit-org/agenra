@@ -199,6 +199,7 @@
         frameWidth: TILE_SIZE,
         frameHeight: TILE_SIZE,
       });
+      this.load.audio("bgm", "./Idle Crown Circuit.mp3");
     }
 
     create() {
@@ -385,8 +386,9 @@
       this.settingsModalOpen = false;
       this.audioContext = null;
       this.nextAttackSoundAt = 0;
-      this.lastSimulationTime = performance.now();
+      this.lastSimulationTime = Date.now();
       this.backgroundTickId = null;
+      this.music = null;
 
       this.createBackdrop();
       this.createStage();
@@ -526,6 +528,7 @@
     createAudio() {
       this.input.on("pointerdown", () => {
         this.ensureAudioContext();
+        this.ensureMusicPlayback();
       });
     }
 
@@ -545,6 +548,31 @@
       }
 
       return this.audioContext;
+    }
+
+    ensureMusicPlayback() {
+      if (!this.sound || !this.cache.audio.exists("bgm")) {
+        return;
+      }
+
+      if (!this.music) {
+        this.music = this.sound.add("bgm", {
+          loop: true,
+          volume: this.state.musicVolume,
+        });
+      }
+
+      this.music.setVolume(this.state.musicVolume);
+
+      if (!this.music.isPlaying) {
+        this.music.play();
+      }
+    }
+
+    refreshMusicVolume() {
+      if (this.music) {
+        this.music.setVolume(this.state.musicVolume);
+      }
     }
 
     playChipTone({ frequency, endFrequency = frequency, duration = 0.06, volume = 0.03, type = "square" }) {
@@ -635,14 +663,26 @@
     }
 
     stepSimulationClock() {
-      const now = performance.now();
-      const dt = Math.max(0, Math.min(5, (now - this.lastSimulationTime) / 1000));
+      const now = Date.now();
+      const dt = Math.max(0, (now - this.lastSimulationTime) / 1000);
       this.lastSimulationTime = now;
-      this.runSimulation(dt);
-      return dt;
+      const silent = document.hidden || !document.hasFocus();
+      let remaining = dt;
+      let visualDt = 0;
+
+      while (remaining > 0) {
+        const step = Math.min(remaining, silent ? 1 : 0.25);
+        this.runSimulation(step, { silent });
+        remaining -= step;
+        visualDt += step;
+      }
+
+      return Math.min(visualDt, 0.25);
     }
 
-    runSimulation(dt) {
+    runSimulation(dt, options = {}) {
+      const { silent = false } = options;
+
       if (!dt || this.lootModalOpen || this.settingsModalOpen) {
         return;
       }
@@ -657,7 +697,7 @@
 
         while (this.unitAttackTimers[key] <= 0) {
           this.unitAttackTimers[key] += this.getUnitAttackInterval(key);
-          this.attackMonsterWithUnit(key);
+          this.attackMonsterWithUnit(key, { silent });
 
           if (!this.state.monster || this.state.monster.health <= 0) {
             break;
@@ -1646,6 +1686,7 @@
 
     adjustMusicVolume(delta) {
       this.state.musicVolume = Phaser.Math.Clamp(Math.round((this.state.musicVolume + delta) * 10) / 10, 0, 1);
+      this.refreshMusicVolume();
       this.refreshSettingsUi();
       this.saveGame();
     }
@@ -2170,7 +2211,8 @@
       this.hpBarFill.fillColor = monster.isBoss ? 0xf59e0b : 0xef4444;
     }
 
-    attackMonsterWithUnit(key) {
+    attackMonsterWithUnit(key, options = {}) {
+      const { silent = false } = options;
       const monster = this.state.monster;
 
       if (!monster || monster.health <= 0 || this.getArmyTotal() <= 0) {
@@ -2185,20 +2227,23 @@
 
       monster.health = Math.max(0, monster.health - damage);
       this.refreshMonsterUi();
-      this.playUnitAttack(key, monster.isBoss);
-      this.spawnFloatingText(790, 410, `-${this.formatNumber(damage)}`, monster.isBoss ? 0xfbbf24 : 0xfca5a5);
 
-      this.tweens.add({
-        targets: this.monsterSprite,
-        x: 920,
-        y: 568,
-        duration: 80,
-        yoyo: true,
-        ease: "Quad.easeOut",
-      });
+      if (!silent) {
+        this.playUnitAttack(key, monster.isBoss);
+        this.spawnFloatingText(790, 410, `-${this.formatNumber(damage)}`, monster.isBoss ? 0xfbbf24 : 0xfca5a5);
+
+        this.tweens.add({
+          targets: this.monsterSprite,
+          x: 920,
+          y: 568,
+          duration: 80,
+          yoyo: true,
+          ease: "Quad.easeOut",
+        });
+      }
 
       if (monster.health <= 0) {
-        this.onMonsterKilled();
+        this.onMonsterKilled({ silent });
       }
     }
 
@@ -2227,7 +2272,8 @@
       });
     }
 
-    onMonsterKilled() {
+    onMonsterKilled(options = {}) {
+      const { silent = false } = options;
       const reward = this.state.monster.reward;
       const isBoss = this.state.monster.isBoss;
 
@@ -2237,15 +2283,21 @@
 
       if (this.state.kills % 8 === 0) {
         this.state.crystals += 1;
-        this.spawnFloatingText(260, 124, "+1 CRYSTAL", 0xc084fc);
+        if (!silent) {
+          this.spawnFloatingText(260, 124, "+1 CRYSTAL", 0xc084fc);
+        }
       }
 
       if (isBoss) {
         this.state.crystals += 2;
-        this.spawnFloatingText(246, 164, "+2 BOSS CRYSTAL", 0xfbbf24);
+        if (!silent) {
+          this.spawnFloatingText(246, 164, "+2 BOSS CRYSTAL", 0xfbbf24);
+        }
       }
 
-      this.spawnFloatingText(246, 124, `+$${this.formatNumber(reward)}`, 0xfacc15);
+      if (!silent) {
+        this.spawnFloatingText(246, 124, `+$${this.formatNumber(reward)}`, 0xfacc15);
+      }
 
       let chestReward = null;
 
@@ -2256,25 +2308,33 @@
         };
       }
 
-      this.tweens.add({
-        targets: [this.monsterSprite, this.monsterGlow],
-        alpha: 0,
-        scale: this.monsterSprite.scale + 1.2,
-        duration: 280,
-        ease: "Cubic.easeIn",
-      });
+      if (!silent) {
+        this.tweens.add({
+          targets: [this.monsterSprite, this.monsterGlow],
+          alpha: 0,
+          scale: this.monsterSprite.scale + 1.2,
+          duration: 280,
+          ease: "Cubic.easeIn",
+        });
+      }
 
       this.saveGame();
 
-      this.pendingSpawn = this.time.delayedCall(500, () => {
+      if (silent) {
         this.spawnMonster();
-        if (chestReward) {
-          this.openLootModal(chestReward);
-        }
-        this.refreshUi(true);
-      });
+      } else {
+        this.pendingSpawn = this.time.delayedCall(500, () => {
+          this.spawnMonster();
+          if (chestReward) {
+            this.openLootModal(chestReward);
+          }
+          this.refreshUi(true);
+        });
+      }
 
-      this.refreshUi(true);
+      if (!silent) {
+        this.refreshUi(true);
+      }
     }
 
     spawnFloatingText(x, y, text, tint) {
@@ -2516,7 +2576,7 @@
       };
 
       this.lastUiSnapshot = "";
-      this.lastSimulationTime = performance.now();
+      this.lastSimulationTime = Date.now();
       this.pendingChestReward = null;
       this.lootModalOpen = false;
       this.lootModal.setVisible(false);
@@ -2582,6 +2642,7 @@
     parent: "game-root",
     backgroundColor: "#000000",
     pixelArt: true,
+    disableVisibilityChange: true,
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,

@@ -57,6 +57,7 @@ Open `http://localhost:8000`.
 - Audio is generated in-code for now: keep attack and menu click sounds low-volume and chip-like, and persist `soundVolume` / `musicVolume` in save data through the config menu.
 - The shop header controls should live above the scrollable shop content so scrolling never steals clicks from config/save/reset, and combat simulation should continue from a real-time clock while the tab remains open in the background.
 - The shop header needs its own non-scrolling layout band; keep status text below the action buttons and start the scroll viewport beneath that header.
+- Music now comes from `Idle Crown Circuit.mp3`; start it on first interaction, tie it to `musicVolume`, and use wall-clock catch-up plus hidden-tab silent simulation so the run continues while the game stays open.
 
 ## Working Notes
 
