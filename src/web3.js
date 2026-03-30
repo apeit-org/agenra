@@ -14,6 +14,7 @@
     tokenAddress: "",
     ...(window.AGENRA_WEB3_CONFIG ?? {}),
   };
+  window.AGENRA_WEB3_RUNTIME = { config: CONFIG };
 
   const ABI = [
     "function claimDaily() payable returns (uint256 reward)",
@@ -41,6 +42,7 @@
     signer: null,
     contract: null,
     wallet: null,
+    busy: false,
   };
 
   function setStatus(message) {
@@ -56,8 +58,14 @@
   }
 
   function setButtonsEnabled(enabled) {
-    ui.claim.disabled = !enabled;
-    ui.reincarnate.disabled = !enabled;
+    ui.claim.disabled = !enabled || state.busy;
+    ui.reincarnate.disabled = !enabled || state.busy;
+  }
+
+  function setBusy(busy) {
+    state.busy = busy;
+    ui.connect.disabled = busy;
+    setButtonsEnabled(Boolean(state.contract && state.wallet));
   }
 
   async function ensureBaseChain() {
@@ -144,6 +152,15 @@
     await state.provider.send("eth_requestAccounts", []);
     state.signer = await state.provider.getSigner();
     state.wallet = await state.signer.getAddress();
+    const code = await state.provider.getCode(CONFIG.tokenAddress);
+
+    if (!code || code === "0x") {
+      state.contract = null;
+      setStatus("Configured token address has no contract bytecode.");
+      setButtonsEnabled(false);
+      return;
+    }
+
     state.contract = new ethers.Contract(CONFIG.tokenAddress, ABI, state.signer);
     setStatus("Wallet connected. Claim AGE or burn 1 AGE to reset prices.");
     await refreshWalletView();
@@ -155,6 +172,7 @@
     }
 
     try {
+      setBusy(true);
       const fee = await state.contract.claimFeeWei();
       setStatus("Claim transaction sent. Confirm in your wallet.");
       const tx = await state.contract.claimDaily({ value: fee });
@@ -163,6 +181,8 @@
       await refreshWalletView();
     } catch (error) {
       setStatus(error.reason || error.shortMessage || "Claim failed.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -172,16 +192,23 @@
     }
 
     try {
+      setBusy(true);
       setStatus("Burn transaction sent. Confirm in your wallet.");
       const tx = await state.contract.burnForReincarnation();
       await tx.wait();
       window.dispatchEvent(new CustomEvent("agenra:web3-reincarnate", {
-        detail: { wallet: state.wallet },
+        detail: {
+          wallet: state.wallet,
+          txHash: tx.hash,
+          contractAddress: CONFIG.tokenAddress,
+        },
       }));
       setStatus("1 AGE burned. Prices reset in game.");
       await refreshWalletView();
     } catch (error) {
       setStatus(error.reason || error.shortMessage || "Burn failed.");
+    } finally {
+      setBusy(false);
     }
   }
 

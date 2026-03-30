@@ -430,7 +430,19 @@
       window.addEventListener("beforeunload", this.handleBeforeUnload);
     }
 
-    handleWeb3Reincarnate = () => {
+    handleWeb3Reincarnate = async (event) => {
+      const verified = await this.verifyWeb3Reincarnation(event?.detail);
+
+      if (!verified) {
+        this.saveStatusLabel?.setText("BURN VERIFY FAIL");
+        this.saveStatusLabel?.setTintColor(0xf87171);
+        this.time.delayedCall(1800, () => {
+          this.saveStatusLabel?.setText("SAVE READY");
+          this.saveStatusLabel?.setTintColor(0x86efac);
+        });
+        return;
+      }
+
       this.applyWeb3Reincarnation();
     };
 
@@ -1113,6 +1125,42 @@
       this.saveGame();
       this.refreshUi(true);
       this.spawnFloatingText(1180, 688, "PRICE RESET", 0xfbbf24);
+    }
+
+    async verifyWeb3Reincarnation(detail) {
+      const { ethers } = window;
+      const runtimeConfig = window.AGENRA_WEB3_RUNTIME?.config;
+      const txHash = detail?.txHash;
+      const contractAddress = detail?.contractAddress;
+      const wallet = detail?.wallet;
+
+      if (!ethers || !runtimeConfig?.rpcUrl || !txHash || !contractAddress || !wallet) {
+        return false;
+      }
+
+      try {
+        const provider = new ethers.JsonRpcProvider(runtimeConfig.rpcUrl);
+        const receipt = await provider.getTransactionReceipt(txHash);
+
+        if (!receipt || receipt.status !== 1 || receipt.to?.toLowerCase() !== contractAddress.toLowerCase()) {
+          return false;
+        }
+
+        const iface = new ethers.Interface(["event Reincarnated(address indexed account, uint256 burnedAmount)"]);
+        const eventTopic = iface.getEvent("Reincarnated").topicHash;
+        const targetAmount = ethers.parseUnits("1", 18);
+
+        return receipt.logs.some((log) => {
+          if (log.address.toLowerCase() !== contractAddress.toLowerCase() || log.topics[0] !== eventTopic) {
+            return false;
+          }
+
+          const decoded = iface.decodeEventLog("Reincarnated", log.data, log.topics);
+          return decoded.account.toLowerCase() === wallet.toLowerCase() && decoded.burnedAmount === targetAmount;
+        });
+      } catch (_) {
+        return false;
+      }
     }
 
     createShop() {

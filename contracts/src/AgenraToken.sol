@@ -28,7 +28,7 @@ contract AgenraToken {
     mapping(address => ClaimState) public claimStates;
 
     error AlreadyClaimedToday();
-    error ClaimFeeTooLow(uint256 requiredFee, uint256 providedFee);
+    error ClaimFeeMismatch(uint256 requiredFee, uint256 providedFee);
     error MaxSupplyReached();
     error TransferFailed();
     error NotOwner();
@@ -90,8 +90,8 @@ contract AgenraToken {
     }
 
     function claimDaily() external payable returns (uint256 reward) {
-        if (msg.value < claimFeeWei) {
-            revert ClaimFeeTooLow(claimFeeWei, msg.value);
+        if (msg.value != claimFeeWei) {
+            revert ClaimFeeMismatch(claimFeeWei, msg.value);
         }
 
         uint32 streakDay;
@@ -176,6 +176,10 @@ contract AgenraToken {
         if (newOwner == address(0)) revert ZeroAddress();
         emit OwnershipTransferred(owner, newOwner);
         owner = newOwner;
+    }
+
+    receive() external payable {
+        revert TransferFailed();
     }
 
     function _multiplierForDay(uint32 streakDay) internal pure returns (uint16) {

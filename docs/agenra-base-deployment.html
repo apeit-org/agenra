@@ -90,6 +90,16 @@
         </p>
       </div>
 
+      <div class="panel">
+        <strong>Security boundary</strong>
+        <p>
+          The token and burn are on-chain, but the idle game economy is still client-side browser state. This repo now verifies
+          burn receipts before applying the local price reset, which blocks the simplest event spoofing path. It does
+          <span class="note">not</span> make the browser game fully cheat-proof. A determined user can still tamper with local
+          JavaScript or local storage unless progression is moved on-chain or to a trusted backend.
+        </p>
+      </div>
+
       <h2>What This Repo Now Contains</h2>
       <ul>
         <li><code>contracts/src/AgenraToken.sol</code>: AGE token, daily claim logic, 1% owner mint, 1 token burn for reincarnation.</li>
@@ -170,6 +180,16 @@ source .env</code></pre>
         <li>If you want to update the 1-cent fee later, call <code>setClaimFeeWei</code> from the owner wallet.</li>
         <li>Test <code>claimDaily()</code> and <code>burnForReincarnation()</code> on Base Sepolia before using mainnet.</li>
       </ol>
+
+      <h2>Security Review Notes</h2>
+      <ul>
+        <li>The contract enforces an exact claim fee, not "at least", so users do not accidentally overpay.</li>
+        <li>The deployer receives 1% of max supply only once in the constructor.</li>
+        <li>Claims are capped by total supply and one claim per UTC day.</li>
+        <li>The frontend now checks that the configured token address actually has bytecode before enabling actions.</li>
+        <li>The browser game now verifies the <code>Reincarnated</code> event receipt before resetting local prices.</li>
+        <li>Full anti-cheat is still impossible with browser-only local progression; moving authoritative state off the client is the next step if you want real security.</li>
+      </ul>
 
       <h3>Frontend address update</h3>
       <pre><code>const CONFIG = {
