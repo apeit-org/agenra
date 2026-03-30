@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Agenra Base Deployment Guide</title>
+    <title>Agenra Polygon Deployment Guide</title>
     <style>
       :root {
         --bg: #071019;
@@ -76,9 +76,9 @@
   </head>
   <body>
     <main>
-      <h1>Agenra Base Deployment Guide</h1>
+      <h1>Agenra Polygon Deployment Guide</h1>
       <p class="lead">
-        This guide covers the current repo layout: a static Phaser game, a Base ERC-20 contract with daily streak claims, a
+        This guide covers the current repo layout: a static Phaser game, a Polygon ERC-20 contract with daily streak claims, a
         one-token reincarnation burn, and a wallet panel that talks to the deployed contract.
       </p>
 
@@ -103,14 +103,14 @@
       <h2>What This Repo Now Contains</h2>
       <ul>
         <li><code>contracts/src/AgenraToken.sol</code>: AGE token, daily claim logic, 1% owner mint, 1 token burn for reincarnation.</li>
-        <li><code>src/web3.js</code>: browser wallet connect, Base chain switch, claim, and burn hook.</li>
+        <li><code>src/web3.js</code>: browser wallet connect, Polygon chain switch, claim, and burn hook.</li>
         <li><code>src/game.js</code>: local game price-reset hook that preserves units and upgrade power.</li>
       </ul>
 
       <h2>Token Rules Implemented</h2>
       <table>
         <tr><th>Rule</th><th>Current implementation</th></tr>
-        <tr><td>Chain</td><td>Base mainnet target, Base Sepolia recommended for first test deployment.</td></tr>
+        <tr><td>Chain</td><td>Polygon mainnet target, Polygon Amoy recommended for first test deployment.</td></tr>
         <tr><td>Name / symbol</td><td><code>Agenra</code> / <code>AGE</code></td></tr>
         <tr><td>Max supply</td><td><code>1,000,000,000,000 AGE</code></td></tr>
         <tr><td>Owner allocation at deploy</td><td><code>1%</code> of max supply minted to the initial owner</td></tr>
@@ -125,9 +125,9 @@
 
       <h2>Prerequisites</h2>
       <ol>
-        <li>Have a Base-compatible wallet funded for deployment and testing.</li>
+        <li>Have a Polygon-compatible wallet funded for deployment and testing.</li>
         <li>Install Foundry if it is not already installed.</li>
-        <li>Create a Basescan API key if you want source verification.</li>
+        <li>Create a Polygonscan API key if you want source verification.</li>
         <li>Decide the treasury address. If omitted during deployment, use your owner wallet.</li>
       </ol>
 
@@ -147,45 +147,45 @@ source .env</code></pre>
       <h2>Build The Contract</h2>
       <pre><code>forge build</code></pre>
 
-      <h2>Deploy To Base Sepolia First</h2>
-      <p>Test before mainnet. Use Base Sepolia first by swapping the RPC URL:</p>
+      <h2>Deploy To Polygon Amoy First</h2>
+      <p>Test before mainnet. Use Polygon Amoy first by swapping the RPC URL:</p>
       <pre><code>forge create contracts/src/AgenraToken.sol:AgenraToken \
-  --rpc-url $BASE_SEPOLIA_RPC_URL \
+  --rpc-url $POLYGON_AMOY_RPC_URL \
   --private-key $PRIVATE_KEY \
   --constructor-args $INITIAL_OWNER $TREASURY $CLAIM_FEE_WEI \
   --broadcast</code></pre>
 
-      <p>If you want verification and have a Basescan API key:</p>
+      <p>If you want verification and have a Polygonscan API key:</p>
       <pre><code>forge create contracts/src/AgenraToken.sol:AgenraToken \
-  --rpc-url $BASE_SEPOLIA_RPC_URL \
+  --rpc-url $POLYGON_AMOY_RPC_URL \
   --private-key $PRIVATE_KEY \
   --constructor-args $INITIAL_OWNER $TREASURY $CLAIM_FEE_WEI \
   --broadcast \
   --verify \
-  --etherscan-api-key $BASESCAN_API_KEY</code></pre>
+  --etherscan-api-key $POLYGONSCAN_API_KEY</code></pre>
 
-      <h2>Get Base Sepolia ETH</h2>
+      <h2>Get Polygon Amoy POL</h2>
       <ol>
-        <li>Open the current Base network information page and confirm the Base Sepolia values listed there.</li>
-        <li>Open the current Base faucet page from the Base docs.</li>
+        <li>Open the current Polygon RPC endpoints page and confirm the Amoy values listed there.</li>
+        <li>Open the current Polygon faucet guide from the Polygon docs.</li>
         <li>Connect the wallet you will use for testing.</li>
-        <li>Request Base Sepolia ETH from the faucet.</li>
+        <li>Request Amoy test POL from one of the supported faucets.</li>
         <li>Wait for the faucet transfer to arrive before testing deploy, claim, or burn flows.</li>
       </ol>
       <p>Official references:</p>
       <ul>
-        <li><a href="https://docs.base.org/network-information">Base docs: current Base network information</a></li>
-        <li><a href="https://docs.base.org/base-chain/tools/network-faucets">Base docs: current network faucets page</a></li>
+        <li><a href="https://docs.polygon.technology/pos/reference/rpc-endpoints/">Polygon docs: current Polygon and Amoy RPC endpoints</a></li>
+        <li><a href="https://docs.polygon.technology/tools/gas/matic-faucet/">Polygon docs: current faucet guide</a></li>
       </ul>
 
-      <h2>Deploy To Base Mainnet</h2>
+      <h2>Deploy To Polygon Mainnet</h2>
       <pre><code>forge create contracts/src/AgenraToken.sol:AgenraToken \
-  --rpc-url $BASE_RPC_URL \
+  --rpc-url $POLYGON_RPC_URL \
   --private-key $PRIVATE_KEY \
   --constructor-args $INITIAL_OWNER $TREASURY $CLAIM_FEE_WEI \
   --broadcast \
   --verify \
-  --etherscan-api-key $BASESCAN_API_KEY</code></pre>
+  --etherscan-api-key $POLYGONSCAN_API_KEY</code></pre>
 
       <h2>Post-Deploy Contract Tasks</h2>
       <ol>
@@ -194,7 +194,7 @@ source .env</code></pre>
         <li>Set <code>CONFIG.tokenAddress</code> to the deployed contract.</li>
         <li>If you want to update the 1-cent fee later, call <code>setClaimFeeWei</code> from the owner wallet.</li>
         <li>Withdraw accumulated fees to the configured treasury address with the owner wallet when needed.</li>
-        <li>Test <code>claimDaily()</code> and <code>burnForReincarnation()</code> on Base Sepolia before using mainnet.</li>
+        <li>Test <code>claimDaily()</code> and <code>burnForReincarnation()</code> on Polygon Amoy before using mainnet.</li>
       </ol>
 
       <h3>Token image</h3>
@@ -218,11 +218,11 @@ source .env</code></pre>
 
       <h3>Frontend address update</h3>
       <pre><code>const CONFIG = {
-  chainId: 8453,
-  chainHex: "0x2105",
-  chainName: "Base",
-  rpcUrl: "https://mainnet.base.org",
-  explorerUrl: "https://basescan.org",
+  chainId: 137,
+  chainHex: "0x89",
+  chainName: "Polygon",
+  rpcUrl: "https://polygon.drpc.org",
+  explorerUrl: "https://polygonscan.com",
   tokenAddress: "PASTE_DEPLOYED_CONTRACT_ADDRESS_HERE"
 };</code></pre>
 
@@ -248,9 +248,9 @@ source .env</code></pre>
       <ol>
         <li>Create a GitHub repository for this project if you do not already have one.</li>
         <li>Push the project to the repository with the site files in the repository root so <code>index.html</code> stays at the top level.</li>
-        <li>Finish the contract deployment first and copy the final Base contract address.</li>
+        <li>Finish the contract deployment first and copy the final Polygon contract address.</li>
         <li>Set <code>CONFIG.tokenAddress</code> in <code>src/web3.js</code> to that deployed address.</li>
-        <li>Use Base Sepolia while testing. Only switch the frontend back to Base mainnet values when you are ready for production.</li>
+        <li>Use Polygon Amoy while testing. Only switch the frontend back to Polygon mainnet values when you are ready for production.</li>
         <li>Run the site locally with <code>python3 -m http.server 8000</code> and test wallet connect, claim preview, claim, burn, music, and the in-game price reset before uploading anything.</li>
         <li>Enable GitHub Pages in the repository and publish from the <code>main</code> branch root.</li>
         <li>Wait for the default Pages URL to come online, then test the full site there before attaching the custom domain.</li>
@@ -315,44 +315,43 @@ source .env</code></pre>
         </p>
       </div>
 
-      <h3>Base Sepolia wallet setup</h3>
+      <h3>Polygon Amoy wallet setup</h3>
       <ol>
         <li>Open your wallet.</li>
-        <li>If you use Coinbase Wallet, Base and Base Sepolia are already supported in the network selector.</li>
-        <li>If you use MetaMask or another EVM wallet, add Base Sepolia manually with:
-          <code>RPC https://sepolia.base.org</code>,
-          <code>Chain ID 84532</code>,
-          <code>Symbol ETH</code>,
-          <code>Explorer https://sepolia-explorer.base.org</code>.
+        <li>If you use Coinbase Wallet, MetaMask, or another EVM wallet, add Polygon Amoy manually with:
+          <code>RPC https://polygon-amoy.drpc.org</code>,
+          <code>Chain ID 80002</code>,
+          <code>Symbol POL</code>,
+          <code>Explorer https://amoy.polygonscan.com/</code>.
         </li>
-        <li>Switch the wallet to Base Sepolia before testing deployment or claiming faucet ETH.</li>
+        <li>Switch the wallet to Polygon Amoy before testing deployment or claiming faucet POL.</li>
       </ol>
 
       <div class="panel">
         <strong>Manual fallback</strong>
         <p>
-          If a Base documentation link changes again, you can still add the network manually with these values:
-          <code>Network Name: Base Sepolia</code>,
-          <code>RPC: https://sepolia.base.org</code>,
-          <code>Chain ID: 84532</code>,
-          <code>Currency: ETH</code>,
-          <code>Explorer: https://sepolia-explorer.base.org</code>.
+          If a Polygon documentation link changes again, you can still add the network manually with these values:
+          <code>Network Name: Polygon Amoy</code>,
+          <code>RPC: https://polygon-amoy.drpc.org</code>,
+          <code>Chain ID: 80002</code>,
+          <code>Currency: POL</code>,
+          <code>Explorer: https://amoy.polygonscan.com/</code>.
         </p>
       </div>
 
-      <h3>Exact faucet steps for Base Sepolia ETH</h3>
+      <h3>Exact faucet steps for Polygon Amoy POL</h3>
       <ol>
-        <li>Open the Coinbase Developer Platform faucet from the official Base faucet page.</li>
+        <li>Open the current faucet guide from the official Polygon docs.</li>
         <li>Connect the same wallet you will use to deploy and test the contract.</li>
-        <li>Select Base Sepolia as the target network.</li>
-        <li>Request testnet ETH and wait for the transfer to arrive in the wallet.</li>
-        <li>If you need another source, use one of the other faucets listed in the official Base docs, such as thirdweb, Alchemy, Chainstack, or QuickNode.</li>
-        <li>Do not send mainnet ETH to Base Sepolia. Testnet ETH must come from a faucet.</li>
+        <li>Select Amoy as the target network.</li>
+        <li>Request test POL and wait for the transfer to arrive in the wallet.</li>
+        <li>The official Polygon faucet is deprecated, so use one of the third-party Amoy faucets listed in the official docs such as Alchemy, QuickNode, GetBlock, or StakePool.</li>
+        <li>Do not send mainnet POL to Amoy. Testnet POL must come from a faucet.</li>
       </ol>
 
       <h2>Recommended Test Checklist</h2>
       <ol>
-        <li>Connect wallet on Base Sepolia.</li>
+        <li>Connect wallet on Polygon Amoy.</li>
         <li>Claim on day 1 and confirm <code>1 AGE</code>.</li>
         <li>Advance one day and confirm day 2 gives <code>2 AGE</code>.</li>
         <li>Advance to day 8 and confirm the formula becomes <code>8 x 2</code>.</li>
@@ -362,9 +361,9 @@ source .env</code></pre>
 
       <h2>References</h2>
       <ul>
-        <li><a href="https://docs.base.org/cookbook/testing-onchain-apps">Base docs: Deploy on Base</a></li>
-        <li><a href="https://docs.base.org/network-information">Base docs: current network information</a></li>
-        <li><a href="https://docs.base.org/base-chain/tools/network-faucets">Base docs: current network faucets</a></li>
+        <li><a href="https://docs.polygon.technology/pos/get-started/building-on-polygon/">Polygon docs: building on Polygon PoS</a></li>
+        <li><a href="https://docs.polygon.technology/pos/reference/rpc-endpoints/">Polygon docs: current RPC endpoints</a></li>
+        <li><a href="https://docs.polygon.technology/tools/gas/matic-faucet/">Polygon docs: current faucet guide</a></li>
         <li><a href="https://docs.openzeppelin.com/contracts/">OpenZeppelin contracts docs</a></li>
       </ul>
     </main>
