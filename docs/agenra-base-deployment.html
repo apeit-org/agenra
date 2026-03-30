@@ -236,14 +236,39 @@ source .env</code></pre>
         contents so that <code>index.html</code> is served at the root and the MP3 file remains accessible.
       </p>
 
+      <div class="panel">
+        <strong>Recommended path</strong>
+        <p>
+          The simplest deployment for this exact repo is <code>GitHub Pages</code> publishing from the repository root on the
+          <code>main</code> branch, then pointing <code>agenra.xyz</code> at that Pages site.
+        </p>
+      </div>
+
       <h3>Frontend deployment flow</h3>
       <ol>
+        <li>Create a GitHub repository for this project if you do not already have one.</li>
+        <li>Push the project to the repository with the site files in the repository root so <code>index.html</code> stays at the top level.</li>
         <li>Finish the contract deployment first and copy the final Base contract address.</li>
         <li>Set <code>CONFIG.tokenAddress</code> in <code>src/web3.js</code> to that deployed address.</li>
-        <li>Keep the Base RPC and explorer values aligned with the network you are launching on. Use Base Sepolia while testing, then switch back to Base mainnet before production deploy.</li>
-        <li>Run the site locally with <code>python3 -m http.server 8000</code> and test wallet connect, claim preview, claim, burn, and the in-game price reset before uploading anything.</li>
-        <li>Upload the static files to your host so the root URL serves <code>index.html</code> over HTTPS.</li>
-        <li>After DNS resolves on <code>agenra.xyz</code>, open the live site and repeat the wallet test on the real domain because some wallets behave differently on localhost versus HTTPS production domains.</li>
+        <li>Use Base Sepolia while testing. Only switch the frontend back to Base mainnet values when you are ready for production.</li>
+        <li>Run the site locally with <code>python3 -m http.server 8000</code> and test wallet connect, claim preview, claim, burn, music, and the in-game price reset before uploading anything.</li>
+        <li>Enable GitHub Pages in the repository and publish from the <code>main</code> branch root.</li>
+        <li>Wait for the default Pages URL to come online, then test the full site there before attaching the custom domain.</li>
+        <li>After that works, attach <code>agenra.xyz</code> in GitHub Pages settings and then update GoDaddy DNS.</li>
+        <li>After DNS resolves and HTTPS is enabled, open the live site on <code>https://agenra.xyz</code> and repeat the wallet tests on the real domain.</li>
+      </ol>
+
+      <h3>Exact GitHub Pages steps</h3>
+      <ol>
+        <li>On GitHub, create a repository for the project. A normal repository name is fine; this does not need to be a user site repository.</li>
+        <li>Push the current files to the <code>main</code> branch.</li>
+        <li>Open the repository on GitHub.</li>
+        <li>Go to <code>Settings</code> then <code>Pages</code>.</li>
+        <li>Under <code>Build and deployment</code>, set <code>Source</code> to <code>Deploy from a branch</code>.</li>
+        <li>Set <code>Branch</code> to <code>main</code> and folder to <code>/(root)</code>.</li>
+        <li>Save the settings and wait for GitHub to publish the site.</li>
+        <li>Open the generated <code>*.github.io</code> URL and confirm the game loads, music file loads, sprite sheet loads, and the wallet panel appears.</li>
+        <li>This repo now includes <code>.nojekyll</code> so GitHub Pages serves the static files directly instead of trying to treat the site as a Jekyll project.</li>
       </ol>
 
       <h3>Frontend publish checklist</h3>
@@ -255,9 +280,18 @@ source .env</code></pre>
         <li>If you later prefer not to hardcode the token address in source, inject <code>window.AGENRA_WEB3_CONFIG</code> before loading <code>src/web3.js</code> and document that override in your host setup.</li>
       </ul>
 
+      <h3>What to upload or push</h3>
+      <ul>
+        <li>Push the entire repository contents, not only <code>index.html</code>.</li>
+        <li>The frontend must keep these paths at the root: <code>index.html</code>, <code>favicon.png</code>, <code>monochrome_packed.png</code>, <code>Idle Crown Circuit.mp3</code>, <code>.nojekyll</code>, and the full <code>src/</code> folder.</li>
+        <li>Do not move the files into a nested <code>dist/</code> or <code>public/</code> folder unless you also change the Pages publishing folder and verify every relative asset path.</li>
+      </ul>
+
       <h3>What the host must serve</h3>
       <ul>
         <li><code>index.html</code></li>
+        <li><code>.nojekyll</code> for GitHub Pages direct static serving</li>
+        <li><code>favicon.png</code></li>
         <li><code>src/</code> assets and scripts</li>
         <li><code>monochrome_packed.png</code></li>
         <li><code>Idle Crown Circuit.mp3</code></li>
@@ -266,19 +300,43 @@ source .env</code></pre>
       <h2>Point agenra.xyz From GoDaddy</h2>
       <ol>
         <li>Open the DNS manager for <code>agenra.xyz</code> in GoDaddy.</li>
-        <li>Set the apex/root record <code>@</code> to the A record value required by your hosting provider.</li>
-        <li>Set the <code>www</code> record to the CNAME target required by your hosting provider, or point it to <code>@</code> if the provider says to do that.</li>
-        <li>Wait for DNS propagation.</li>
-        <li>Enable HTTPS at the hosting provider after the DNS resolves.</li>
+        <li>If you are using GitHub Pages for the apex domain, create four <code>A</code> records for <code>@</code> with these values: <code>185.199.108.153</code>, <code>185.199.109.153</code>, <code>185.199.110.153</code>, <code>185.199.111.153</code>.</li>
+        <li>Create a <code>CNAME</code> record for <code>www</code> pointing to your GitHub Pages hostname such as <code>YOUR-USERNAME.github.io</code>.</li>
+        <li>In GitHub repository <code>Settings</code> then <code>Pages</code>, set the custom domain to <code>agenra.xyz</code>.</li>
+        <li>Wait for DNS propagation and for GitHub Pages to finish certificate provisioning.</li>
+        <li>After the certificate is ready, enable <code>Enforce HTTPS</code> in GitHub Pages settings.</li>
       </ol>
 
       <div class="panel">
         <strong>DNS caution</strong>
         <p class="note">
-          The exact A record IP and CNAME target depend on the static host you choose. Use the values your host gives you;
-          do not hardcode values from another platform.
+          The four <code>A</code> records above are specific to GitHub Pages. If you choose another host later, replace them with
+          that host's DNS values instead of mixing providers.
         </p>
       </div>
+
+      <h3>Base Sepolia wallet setup</h3>
+      <ol>
+        <li>Open your wallet.</li>
+        <li>If you use Coinbase Wallet, Base and Base Sepolia are already supported in the network selector.</li>
+        <li>If you use MetaMask or another EVM wallet, add Base Sepolia manually with:
+          <code>RPC https://sepolia.base.org</code>,
+          <code>Chain ID 84532</code>,
+          <code>Symbol ETH</code>,
+          <code>Explorer https://sepolia-explorer.base.org</code>.
+        </li>
+        <li>Switch the wallet to Base Sepolia before testing deployment or claiming faucet ETH.</li>
+      </ol>
+
+      <h3>Exact faucet steps for Base Sepolia ETH</h3>
+      <ol>
+        <li>Open the Coinbase Developer Platform faucet from the official Base faucet page.</li>
+        <li>Connect the same wallet you will use to deploy and test the contract.</li>
+        <li>Select Base Sepolia as the target network.</li>
+        <li>Request testnet ETH and wait for the transfer to arrive in the wallet.</li>
+        <li>If you need another source, use one of the other faucets listed in the official Base docs, such as thirdweb, Alchemy, Chainstack, or QuickNode.</li>
+        <li>Do not send mainnet ETH to Base Sepolia. Testnet ETH must come from a faucet.</li>
+      </ol>
 
       <h2>Recommended Test Checklist</h2>
       <ol>
