@@ -42,6 +42,7 @@ Open `http://localhost:8000`.
 - The wallet panel should keep the web3 UX minimal for players; do not expose internal fee values in the visible frontend unless there is a concrete gameplay reason.
 - Base docs links can move; the deployment guide should always include a manual Base Sepolia fallback with the raw network values so setup does not depend on one changing docs URL.
 - Claim pricing is now oracle-based: the contract derives the required wei amount for a fixed 1-cent USD target from an ETH/USD feed with stale-price protection, and the frontend should keep using the view function without showing the fee publicly.
+- Current Base mainnet example feed for the oracle-based claim price is Chainlink ETH/USD at `0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70`; treat it as mainnet-only and do not reuse it for Base Sepolia.
 
 ## Implementation Notes
 
