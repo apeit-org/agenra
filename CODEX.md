@@ -41,6 +41,7 @@ Open `http://localhost:8000`.
 - Deployment docs should favor one explicit path over abstract hosting advice: GitHub Pages from the repo root with `.nojekyll`, custom-domain setup on `agenra.xyz`, and exact Base Sepolia faucet/network steps.
 - The wallet panel should keep the web3 UX minimal for players; do not expose internal fee values in the visible frontend unless there is a concrete gameplay reason.
 - Base docs links can move; the deployment guide should always include a manual Base Sepolia fallback with the raw network values so setup does not depend on one changing docs URL.
+- Claim pricing is now oracle-based: the contract derives the required wei amount for a fixed 1-cent USD target from an ETH/USD feed with stale-price protection, and the frontend should keep using the view function without showing the fee publicly.
 
 ## Implementation Notes
 

@@ -85,8 +85,9 @@
       <div class="panel">
         <strong>Important design note</strong>
         <p>
-          The contract uses a configurable <code>claimFeeWei</code> instead of a live USD oracle. That means the "1 cent"
-          requirement is implemented as an owner-managed wei amount that you update when ETH price changes.
+          The contract now uses an ETH/USD oracle to derive the claim price on-chain. That means the "1 cent" requirement is no
+          longer a manually updated wei value. Instead, the contract reads the latest oracle price and converts USD 0.01 into wei
+          at claim time.
         </p>
       </div>
 
@@ -118,7 +119,7 @@
         <tr><td>Multiplier rule</td><td>Starts at <code>1</code>, increases by <code>1</code> every 7 streak days, caps at <code>12</code></td></tr>
         <tr><td>Miss a day</td><td>Next claim resets to day <code>1</code>, multiplier <code>1</code></td></tr>
         <tr><td>Max streak day</td><td><code>1000</code></td></tr>
-        <tr><td>Claim payment</td><td>Gas + exact <code>claimFeeWei</code> paid into the contract</td></tr>
+        <tr><td>Claim payment</td><td>Gas + exact on-chain oracle-derived wei amount for USD <code>0.01</code></td></tr>
         <tr><td>Fee withdrawal</td><td>Owner withdraws accumulated claim fees separately, so a bad treasury receiver cannot brick claims</td></tr>
         <tr><td>Reincarnation burn</td><td><code>1 AGE</code> burned on-chain, then local game prices reset without removing units</td></tr>
       </table>
@@ -135,9 +136,9 @@
       <ol>
         <li>Copy <code>.env.example</code> to <code>.env</code>.</li>
         <li>Set <code>PRIVATE_KEY</code> for the deployer wallet.</li>
+        <li>Set <code>ETH_USD_PRICE_FEED</code> to the ETH/USD oracle feed address for the network you are deploying to.</li>
         <li>Set <code>INITIAL_OWNER</code> to the wallet that should receive the 1% initial supply.</li>
         <li>Set <code>TREASURY</code> to the address that should receive withdrawn claim fees.</li>
-        <li>Set <code>CLAIM_FEE_WEI</code> to the current wei value you want to approximate USD $0.01.</li>
       </ol>
 
       <h3>Example</h3>
@@ -152,14 +153,14 @@ source .env</code></pre>
       <pre><code>forge create contracts/src/AgenraToken.sol:AgenraToken \
   --rpc-url $BASE_SEPOLIA_RPC_URL \
   --private-key $PRIVATE_KEY \
-  --constructor-args $INITIAL_OWNER $TREASURY $CLAIM_FEE_WEI \
+  --constructor-args $INITIAL_OWNER $TREASURY $ETH_USD_PRICE_FEED \
   --broadcast</code></pre>
 
       <p>If you want verification and have a Basescan API key:</p>
       <pre><code>forge create contracts/src/AgenraToken.sol:AgenraToken \
   --rpc-url $BASE_SEPOLIA_RPC_URL \
   --private-key $PRIVATE_KEY \
-  --constructor-args $INITIAL_OWNER $TREASURY $CLAIM_FEE_WEI \
+  --constructor-args $INITIAL_OWNER $TREASURY $ETH_USD_PRICE_FEED \
   --broadcast \
   --verify \
   --etherscan-api-key $BASESCAN_API_KEY</code></pre>
@@ -182,7 +183,7 @@ source .env</code></pre>
       <pre><code>forge create contracts/src/AgenraToken.sol:AgenraToken \
   --rpc-url $BASE_RPC_URL \
   --private-key $PRIVATE_KEY \
-  --constructor-args $INITIAL_OWNER $TREASURY $CLAIM_FEE_WEI \
+  --constructor-args $INITIAL_OWNER $TREASURY $ETH_USD_PRICE_FEED \
   --broadcast \
   --verify \
   --etherscan-api-key $BASESCAN_API_KEY</code></pre>
@@ -192,10 +193,20 @@ source .env</code></pre>
         <li>Copy the deployed contract address.</li>
         <li>Open <code>src/web3.js</code>.</li>
         <li>Set <code>CONFIG.tokenAddress</code> to the deployed contract.</li>
-        <li>If you want to update the 1-cent fee later, call <code>setClaimFeeWei</code> from the owner wallet.</li>
+        <li>Double-check that the ETH/USD feed address you deployed with matches the network you used.</li>
         <li>Withdraw accumulated fees to the configured treasury address with the owner wallet when needed.</li>
         <li>Test <code>claimDaily()</code> and <code>burnForReincarnation()</code> on Base Sepolia before using mainnet.</li>
       </ol>
+
+      <h3>Oracle feed note</h3>
+      <p>
+        Use an official ETH/USD feed address for the exact chain you are deploying to. Do not reuse a mainnet feed on Base Sepolia
+        or a Sepolia feed on Base mainnet. The contract will reject stale or invalid prices, so a wrong feed address will break claims.
+      </p>
+      <ul>
+        <li><a href="https://data.chain.link/feeds/base/mainnet/eth-usd">Chainlink data: Base mainnet ETH/USD feed</a></li>
+        <li><a href="https://docs.chain.link/data-feeds/api-reference">Chainlink docs: data feed API reference</a></li>
+      </ul>
 
       <h3>Token image</h3>
       <p>
@@ -206,10 +217,11 @@ source .env</code></pre>
 
       <h2>Security Review Notes</h2>
       <ul>
-        <li>The contract enforces an exact claim fee, not "at least", so users do not accidentally overpay.</li>
+        <li>The contract enforces an exact oracle-derived claim fee, not "at least", so users do not accidentally overpay.</li>
         <li>The deployer receives 1% of max supply only once in the constructor.</li>
         <li>Claims are capped by total supply and one claim per UTC day.</li>
         <li>Claim fees now accumulate in the contract and are withdrawn separately, so treasury misconfiguration cannot break claims.</li>
+        <li>Claims now depend on a fresh ETH/USD oracle price; stale or invalid oracle answers are rejected.</li>
         <li>Each reincarnation burn now emits a wallet-specific nonce so the game can reject replayed burn proofs.</li>
         <li>The frontend now checks that the configured token address actually has bytecode before enabling actions.</li>
         <li>The browser game now verifies the <code>Reincarnated</code> event receipt before resetting local prices.</li>

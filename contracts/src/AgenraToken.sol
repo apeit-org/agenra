@@ -1,11 +1,22 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
+interface AggregatorV3Interface {
+    function decimals() external view returns (uint8);
+
+    function latestRoundData()
+        external
+        view
+        returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound);
+}
+
 contract AgenraToken {
     uint8 public constant decimals = 18;
     uint256 public constant MAX_SUPPLY = 1_000_000_000_000 ether;
     uint256 public constant OWNER_ALLOCATION = MAX_SUPPLY / 100;
     uint256 public constant REINCARNATION_BURN_AMOUNT = 1 ether;
+    uint256 public constant CLAIM_FEE_USD_1E8 = 1_000_000;
+    uint256 public constant MAX_PRICE_AGE = 2 hours;
     uint32 public constant MAX_STREAK_DAYS = 1000;
     uint16 public constant MAX_MULTIPLIER = 12;
 
@@ -14,8 +25,9 @@ contract AgenraToken {
     uint256 public totalSupply;
     address public owner;
     address public treasury;
-    uint256 public claimFeeWei;
     uint256 public accruedFees;
+    AggregatorV3Interface public immutable ethUsdPriceFeed;
+    uint8 public immutable priceFeedDecimals;
 
     mapping(address => uint256) public balanceOf;
     mapping(address => mapping(address => uint256)) public allowance;
@@ -38,6 +50,9 @@ contract AgenraToken {
     error InsufficientBalance();
     error InsufficientAllowance();
     error AllowanceUnderflow();
+    error InvalidOraclePrice();
+    error StaleOraclePrice();
+    error IncompleteOracleRound();
 
     event Transfer(address indexed from, address indexed to, uint256 value);
     event Approval(address indexed owner, address indexed spender, uint256 value);
@@ -51,7 +66,6 @@ contract AgenraToken {
         uint256 feePaid
     );
     event Reincarnated(address indexed account, uint256 burnedAmount, uint256 nonce);
-    event ClaimFeeUpdated(uint256 newClaimFeeWei);
     event TreasuryUpdated(address indexed newTreasury);
     event FeesWithdrawn(address indexed treasury, uint256 amount);
 
@@ -60,11 +74,12 @@ contract AgenraToken {
         _;
     }
 
-    constructor(address initialOwner, address initialTreasury, uint256 initialClaimFeeWei) {
-        if (initialOwner == address(0)) revert ZeroAddress();
+    constructor(address initialOwner, address initialTreasury, address initialEthUsdPriceFeed) {
+        if (initialOwner == address(0) || initialEthUsdPriceFeed == address(0)) revert ZeroAddress();
         owner = initialOwner;
         treasury = initialTreasury == address(0) ? initialOwner : initialTreasury;
-        claimFeeWei = initialClaimFeeWei;
+        ethUsdPriceFeed = AggregatorV3Interface(initialEthUsdPriceFeed);
+        priceFeedDecimals = ethUsdPriceFeed.decimals();
         emit OwnershipTransferred(address(0), initialOwner);
         _mint(initialOwner, OWNER_ALLOCATION);
     }
@@ -109,9 +124,28 @@ contract AgenraToken {
         _burn(msg.sender, value);
     }
 
+    function claimFeeWei() public view returns (uint256) {
+        (uint80 roundId, int256 answer,, uint256 updatedAt, uint80 answeredInRound) = ethUsdPriceFeed.latestRoundData();
+
+        if (answer <= 0) revert InvalidOraclePrice();
+        if (updatedAt == 0 || block.timestamp - updatedAt > MAX_PRICE_AGE) revert StaleOraclePrice();
+        if (answeredInRound < roundId) revert IncompleteOracleRound();
+
+        uint256 usdAmountAtFeedDecimals = CLAIM_FEE_USD_1E8;
+        if (priceFeedDecimals > 8) {
+            usdAmountAtFeedDecimals *= 10 ** (priceFeedDecimals - 8);
+        } else if (priceFeedDecimals < 8) {
+            usdAmountAtFeedDecimals /= 10 ** (8 - priceFeedDecimals);
+        }
+
+        return (usdAmountAtFeedDecimals * 1 ether) / uint256(answer);
+    }
+
     function claimDaily() external payable returns (uint256 reward) {
-        if (msg.value != claimFeeWei) {
-            revert ClaimFeeMismatch(claimFeeWei, msg.value);
+        uint256 requiredFee = claimFeeWei();
+
+        if (msg.value != requiredFee) {
+            revert ClaimFeeMismatch(requiredFee, msg.value);
         }
 
         uint32 streakDay;
@@ -189,11 +223,6 @@ contract AgenraToken {
 
         multiplier = _multiplierForDay(streakDay);
         reward = uint256(streakDay) * uint256(multiplier) * 1 ether;
-    }
-
-    function setClaimFeeWei(uint256 newClaimFeeWei) external onlyOwner {
-        claimFeeWei = newClaimFeeWei;
-        emit ClaimFeeUpdated(newClaimFeeWei);
     }
 
     function setTreasury(address newTreasury) external onlyOwner {
