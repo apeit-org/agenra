@@ -6,11 +6,11 @@
   }
 
   const CONFIG = {
-    chainId: 137,
-    chainHex: "0x89",
-    chainName: "Polygon",
-    rpcUrl: "https://polygon.drpc.org",
-    explorerUrl: "https://polygonscan.com",
+    chainId: 8453,
+    chainHex: "0x2105",
+    chainName: "Base",
+    rpcUrl: "https://mainnet.base.org",
+    explorerUrl: "https://basescan.org",
     tokenAddress: "",
     ...(window.AGENRA_WEB3_CONFIG ?? {}),
   };
@@ -69,7 +69,7 @@
     setButtonsEnabled(Boolean(state.contract && state.wallet));
   }
 
-  async function ensurePolygonChain() {
+  async function ensureBaseChain() {
     const chainId = await window.ethereum.request({ method: "eth_chainId" });
 
     if (chainId === CONFIG.chainHex) {
@@ -92,8 +92,8 @@
           chainId: CONFIG.chainHex,
           chainName: CONFIG.chainName,
           nativeCurrency: {
-            name: "POL",
-            symbol: "POL",
+            name: "Ether",
+            symbol: "ETH",
             decimals: 18,
           },
           rpcUrls: [CONFIG.rpcUrl],
@@ -105,7 +105,7 @@
 
   async function refreshWalletView() {
     ui.address.textContent = formatAddress(state.wallet);
-    ui.network.textContent = state.wallet ? CONFIG.chainName : "POLYGON REQUIRED";
+    ui.network.textContent = state.wallet ? CONFIG.chainName : "BASE REQUIRED";
 
     if (!state.contract || !state.wallet) {
       ui.balance.textContent = "0";
@@ -136,7 +136,7 @@
 
   async function connectWallet() {
     if (!window.ethereum) {
-      setStatus("No wallet found. Install Coinbase Wallet, MetaMask, or another Polygon wallet.");
+      setStatus("No wallet found. Install Coinbase Wallet or MetaMask.");
       return;
     }
 
@@ -145,7 +145,7 @@
       return;
     }
 
-    await ensurePolygonChain();
+    await ensureBaseChain();
     state.provider = new ethers.BrowserProvider(window.ethereum, "any");
     await state.provider.send("eth_requestAccounts", []);
     state.signer = await state.provider.getSigner();
@@ -232,7 +232,7 @@
       state.contract = null;
       setButtonsEnabled(false);
       ui.address.textContent = "DISCONNECTED";
-      ui.network.textContent = "POLYGON REQUIRED";
+      ui.network.textContent = "BASE REQUIRED";
       setStatus("Wallet changed. Reconnect to continue.");
     });
 
@@ -242,6 +242,6 @@
   }
 
   setStatus(hasContractAddress()
-    ? "Connect a Polygon wallet to claim AGE."
+    ? "Connect a Base wallet to claim AGE."
     : "SET TOKEN ADDRESS IN src/web3.js.");
 })();
