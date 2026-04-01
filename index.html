@@ -7,55 +7,9 @@
     <link rel="icon" type="image/png" href="./favicon.png" />
     <link rel="stylesheet" href="./src/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js"></script>
   </head>
   <body>
-    <div id="game-shell">
-      <aside id="wallet-panel">
-        <div class="wallet-card">
-          <div class="wallet-brand">
-            <img class="wallet-brand-icon" src="./favicon.png" alt="Agenra token logo" />
-            <div class="wallet-brand-copy">
-              <p class="wallet-kicker">BASE / AGENRA</p>
-              <h1 class="wallet-title">WEB3 CAMP</h1>
-            </div>
-          </div>
-          <p id="wallet-status" class="wallet-status">SET TOKEN ADDRESS IN <code>src/web3.js</code>.</p>
-          <div class="wallet-actions">
-            <button id="wallet-connect" type="button">CONNECT</button>
-            <button id="wallet-claim" type="button" disabled>CLAIM AGE</button>
-            <button id="wallet-reincarnate" type="button" disabled>BURN + RESET PRICE</button>
-          </div>
-          <div class="wallet-grid">
-            <div>
-              <span class="wallet-label">Wallet</span>
-              <strong id="wallet-address">DISCONNECTED</strong>
-            </div>
-            <div>
-              <span class="wallet-label">Network</span>
-              <strong id="wallet-network">BASE REQUIRED</strong>
-            </div>
-            <div>
-              <span class="wallet-label">AGE Balance</span>
-              <strong id="wallet-balance">0</strong>
-            </div>
-            <div>
-              <span class="wallet-label">Claim Preview</span>
-              <strong id="wallet-preview">0 AGE</strong>
-            </div>
-            <div>
-              <span class="wallet-label">Streak</span>
-              <strong id="wallet-streak">DAY 1 X1</strong>
-            </div>
-          </div>
-          <p class="wallet-note">
-            Daily claim formula: <code>days x multiplier</code>. Multiplier increases by 1 every 7 days, caps at 12, and resets if a day is missed.
-          </p>
-        </div>
-      </aside>
-      <div id="game-root"></div>
-    </div>
-    <script src="./src/game.js"></script>
-    <script src="./src/web3.js"></script>
+    <div id="game-root"></div>
+    <script type="module" src="./src/game.js"></script>
   </body>
 </html>

@@ -1,12 +1,35 @@
-(function () {
-  const GAME_WIDTH = 1760;
-  const GAME_HEIGHT = 980;
-  const TILE_SIZE = 16;
-  const SHEET_COLUMNS = 49;
-  const SAVE_KEY = "idle-legion-save-v2";
-  const SAVE_INTERVAL_MS = 5000;
-
-  const frame = (col, row) => row * SHEET_COLUMNS + col;
+import { GAME_HEIGHT, GAME_WIDTH, INVENTORY_SIZE, SAVE_INTERVAL_MS, SAVE_KEY, TILE_SIZE } from "./game/constants.js";
+import { BUYABLE_UNIT_KEYS, createDefaultState, createMonsterFamilies, createUiFrames, createUnitConfigs, frame, ITEM_TIERS, UNIT_KEYS } from "./game/data.js";
+import {
+  getAscensionGoldCost,
+  getAscensionRegenCost,
+  getAscensionSpeedCost,
+  getArmyTotal,
+  getBannerCost,
+  getContractCost,
+  getDps,
+  getDamageReduction,
+  getDrumCost,
+  getEnemyDamage,
+  getGoldPerKill,
+  getHealthCost,
+  getShieldCost,
+  getMonsterDefinition,
+  getNecromancerRaiseCount,
+  getPermanentAttackSpeedMultiplier,
+  getPermanentDamageMultiplier,
+  getPermanentGoldMultiplier,
+  getPermanentRegenPerSecond,
+  getPriestHealAmount,
+  getResurrectionGain,
+  getUnitAttackInterval,
+  getUnitCost,
+  getUnitDamage,
+  getUnitMaxHealth,
+  getWeaponCost,
+} from "./game/systems/progression.js";
+import { createItemReward, getItemScore, getItemSellValue, storeItemReward } from "./game/systems/items.js";
+import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems/storage.js";
 
   const FONT_FRAMES = (() => {
     const map = {
@@ -203,50 +226,7 @@
     }
 
     create() {
-      this.defaultState = {
-        gold: 30,
-        crystals: 0,
-        kills: 0,
-        wave: 1,
-        bestWave: 1,
-        militia: 1,
-        archer: 0,
-        knight: 0,
-        rogue: 0,
-        mage: 0,
-        priest: 0,
-        berserker: 0,
-        warlock: 0,
-        paladin: 0,
-        weaponLevel: 0,
-        drumLevel: 0,
-        contractLevel: 0,
-        bannerLevel: 0,
-        essence: 0,
-        resurrections: 0,
-        soundVolume: 0.4,
-        musicVolume: 0.35,
-        consumedReincarnationNonces: {},
-        unitPriceCounts: {
-          militia: 1,
-          archer: 0,
-          knight: 0,
-          rogue: 0,
-          mage: 0,
-          priest: 0,
-          berserker: 0,
-          warlock: 0,
-          paladin: 0,
-        },
-        upgradePriceLevels: {
-          weapon: 0,
-          drum: 0,
-          contract: 0,
-          banner: 0,
-        },
-        inventory: [],
-        equippedWeapon: null,
-      };
+      this.defaultState = createDefaultState();
 
       const savedState = this.loadGame();
 
@@ -255,10 +235,8 @@
         ...savedState,
         monster: null,
       };
-      this.state.consumedReincarnationNonces = savedState?.consumedReincarnationNonces ?? {};
-      this.state.unitPriceCounts = savedState?.unitPriceCounts ?? this.deriveUnitPriceCounts(savedState);
-      this.state.upgradePriceLevels = savedState?.upgradePriceLevels ?? this.deriveUpgradePriceLevels(savedState);
-
+      this.state.totalEssence ??= this.state.essence ?? 0;
+      this.state.unitHealth = savedState?.unitHealth ?? {};
       this.unitFrames = {
         soldiers: [
           frame(29, 0),
@@ -272,127 +250,10 @@
         ],
       };
 
-      this.unitConfigs = {
-        militia: { name: "MILITIA", frame: frame(26, 0), tint: 0x86efac, baseCost: 20, growth: 1.35, power: 4, attackSpeed: 1.05 },
-        archer: { name: "ARCHER", frame: frame(28, 1), tint: 0x93c5fd, baseCost: 45, growth: 1.4, power: 5, attackSpeed: 0.92 },
-        knight: { name: "KNIGHT", frame: frame(28, 0), tint: 0xf8fafc, baseCost: 90, growth: 1.48, power: 9, attackSpeed: 1.35 },
-        rogue: { name: "ROGUE", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 135, growth: 1.55, power: 7, attackSpeed: 0.56 },
-        mage: { name: "MAGE", frame: frame(30, 1), tint: 0xc084fc, baseCost: 220, growth: 1.62, power: 12, attackSpeed: 1.2 },
-        priest: { name: "PRIEST", frame: frame(31, 1), tint: 0xfef08a, baseCost: 320, growth: 1.66, power: 15, attackSpeed: 1.08 },
-        berserker: { name: "BERSERKER", frame: frame(25, 9), tint: 0xfb7185, baseCost: 470, growth: 1.72, power: 22, attackSpeed: 0.74 },
-        warlock: { name: "WARLOCK", frame: frame(24, 6), tint: 0xa78bfa, baseCost: 680, growth: 1.78, power: 28, attackSpeed: 1.28 },
-        paladin: { name: "PALADIN", frame: frame(31, 0), tint: 0x7dd3fc, baseCost: 920, growth: 1.84, power: 36, attackSpeed: 0.88 },
-      };
-
-      this.monsterFamilies = [
-        {
-          title: "SWARM",
-          names: ["SWARM BUG", "CAVE MITE", "VENOM NEST", "BROOD HUNTER"],
-          frames: [frame(28, 5), frame(29, 5), frame(30, 5), frame(31, 5)],
-          tint: 0xf59e0b,
-          scale: 6.9,
-        },
-        {
-          title: "BONE",
-          names: ["BONE SCOUT", "WRAITH", "CRYPT KNIGHT", "ASH HOUND"],
-          frames: [frame(28, 6), frame(29, 6), frame(30, 6), frame(31, 6)],
-          tint: 0xf8fafc,
-          scale: 7,
-        },
-        {
-          title: "BEAST",
-          names: ["ASH BOAR", "FANG STALKER", "RAVAGER", "MIRE BEAST"],
-          frames: [frame(28, 7), frame(29, 7), frame(30, 7), frame(31, 7)],
-          tint: 0xfb7185,
-          scale: 7.3,
-        },
-        {
-          title: "ABYSS",
-          names: ["MAW LEECH", "VOID CRAB", "IRON HUSK", "DEEP TERROR"],
-          frames: [frame(28, 8), frame(29, 8), frame(30, 8), frame(31, 8)],
-          tint: 0x60a5fa,
-          scale: 7.1,
-        },
-        {
-          title: "RAIDER",
-          names: ["RUST BLADE", "BANDIT EDGE", "IRON CUTTER", "HOLLOW SABRE"],
-          frames: [frame(35, 5), frame(36, 5), frame(37, 5), frame(38, 5)],
-          tint: 0xf43f5e,
-          scale: 7.3,
-        },
-        {
-          title: "FROST",
-          names: ["RIME BOW", "ICE CUTLASS", "GLACIER BLADE", "WINTER PIKE"],
-          frames: [frame(39, 6), frame(40, 6), frame(41, 6), frame(42, 6)],
-          tint: 0x67e8f9,
-          scale: 7.2,
-        },
-        {
-          title: "DUNE",
-          names: ["SAND SCIMITAR", "SUN SPEAR", "DUST AXE", "EMBER GLAIVE"],
-          frames: [frame(35, 7), frame(36, 7), frame(37, 7), frame(38, 7)],
-          tint: 0xfbbf24,
-          scale: 7.25,
-        },
-        {
-          title: "PLAGUE",
-          names: ["ROT DAGGER", "BLIGHT AXE", "VENOM PIKE", "GRIM BOW"],
-          frames: [frame(39, 7), frame(40, 7), frame(41, 7), frame(42, 7)],
-          tint: 0x86efac,
-          scale: 7.15,
-        },
-        {
-          title: "STORM",
-          names: ["VOLT LANCE", "SKY FALCHION", "THUNDER AXE", "TEMPEST BOW"],
-          frames: [frame(35, 8), frame(36, 8), frame(37, 8), frame(38, 8)],
-          tint: 0xa5b4fc,
-          scale: 7.35,
-        },
-        {
-          title: "MARAUDER",
-          names: ["ROAD BRUTE", "FELL BANDIT", "SCARRED CUTTHROAT", "WAR CAMP HUNTER"],
-          frames: [frame(28, 3), frame(29, 3), frame(30, 3), frame(31, 3)],
-          tint: 0xfca5a5,
-          scale: 7.05,
-        },
-        {
-          title: "COVEN",
-          names: ["HEX WITCH", "ASH SEER", "GRAVE PRIEST", "MOON ORACLE"],
-          frames: [frame(28, 4), frame(29, 4), frame(30, 4), frame(31, 4)],
-          tint: 0xc084fc,
-          scale: 7.1,
-        },
-        {
-          title: "LEGION",
-          names: ["IRON VETERAN", "BANNER KNIGHT", "KEEP CAPTAIN", "MARCH LORD"],
-          frames: [frame(28, 0), frame(29, 0), frame(30, 0), frame(31, 0)],
-          tint: 0xe5e7eb,
-          scale: 7.2,
-        },
-      ];
-
-      this.uiFrames = {
-        coin: frame(35, 16),
-        sword: frame(35, 6),
-        drum: frame(43, 4),
-        skull: frame(44, 11),
-        recruit: frame(28, 0),
-        blade: frame(36, 6),
-        moonBlade: frame(37, 6),
-        bow: frame(40, 6),
-        axe: frame(41, 6),
-        kills: frame(29, 6),
-        contract: frame(45, 16),
-        card: frame(48, 18),
-        cardAlt: frame(48, 17),
-        arrow: frame(42, 6),
-        save: frame(43, 3),
-        reset: frame(45, 3),
-        settings: frame(44, 3),
-        boss: frame(40, 1),
-        crystal: frame(39, 10),
-        banner: frame(39, 2),
-      };
+      this.unitConfigs = createUnitConfigs();
+      this.itemTiers = ITEM_TIERS;
+      this.monsterFamilies = createMonsterFamilies();
+      this.uiFrames = createUiFrames();
 
       this.pendingSpawn = null;
       this.pendingChestReward = null;
@@ -411,6 +272,10 @@
       this.backgroundTickId = null;
       this.music = null;
       this.pendingBackgroundLootNotice = null;
+      this.enemyAttackTimer = 0;
+      this.passiveRegenBuffer = 0;
+
+      this.initializeUnitHealthPools();
 
       this.createBackdrop();
       this.createStage();
@@ -425,33 +290,17 @@
       this.refreshArmy();
       this.refreshUi(true);
       this.startBackgroundLoop();
-      window.addEventListener("agenra:web3-reincarnate", this.handleWeb3Reincarnate);
+      window.addEventListener("keydown", this.handleUnitHotkeys);
       window.addEventListener("focus", this.handleWindowFocus);
       document.addEventListener("visibilitychange", this.handleVisibilityChange);
 
       this.scale.on("resize", () => this.refreshUi(true));
       this.events.on("shutdown", () => this.saveGame());
-      this.events.on("shutdown", () => window.removeEventListener("agenra:web3-reincarnate", this.handleWeb3Reincarnate));
+      this.events.on("shutdown", () => window.removeEventListener("keydown", this.handleUnitHotkeys));
       this.events.on("shutdown", () => window.removeEventListener("focus", this.handleWindowFocus));
       this.events.on("shutdown", () => document.removeEventListener("visibilitychange", this.handleVisibilityChange));
       window.addEventListener("beforeunload", this.handleBeforeUnload);
     }
-
-    handleWeb3Reincarnate = async (event) => {
-      const verified = await this.verifyWeb3Reincarnation(event?.detail);
-
-      if (!verified) {
-        this.saveStatusLabel?.setText("BURN VERIFY FAIL");
-        this.saveStatusLabel?.setTintColor(0xf87171);
-        this.time.delayedCall(1800, () => {
-          this.saveStatusLabel?.setText("SAVE READY");
-          this.saveStatusLabel?.setTintColor(0x86efac);
-        });
-        return;
-      }
-
-      this.applyWeb3Reincarnation();
-    };
 
     handleBeforeUnload = () => {
       this.saveGame();
@@ -459,6 +308,47 @@
 
     handleWindowFocus = () => {
       this.flushBackgroundLootNotice();
+    };
+
+    handleUnitHotkeys = (event) => {
+      if (this.settingsModalOpen) {
+        return;
+      }
+
+      const key = String(event.key ?? "").toLowerCase();
+      const upgradeHotkeys = {
+        q: "weapon",
+        w: "drum",
+        e: "contract",
+        r: "banner",
+        t: "health",
+        y: "shield",
+      };
+
+      if (upgradeHotkeys[key]) {
+        this.buyUpgradeByKey(upgradeHotkeys[key]);
+        return;
+      }
+
+      const index = Number(key);
+
+      if (!Number.isInteger(index) || index < 1 || index > BUYABLE_UNIT_KEYS.length) {
+        return;
+      }
+
+      const targetKey = BUYABLE_UNIT_KEYS[index - 1];
+
+      if (!targetKey) {
+        return;
+      }
+
+      const activeTag = document.activeElement?.tagName;
+
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA" || document.activeElement?.isContentEditable) {
+        return;
+      }
+
+      this.buyUnitByKey(targetKey);
     };
 
     handleVisibilityChange = () => {
@@ -497,8 +387,8 @@
       this.pendingBackgroundLootNotice = null;
       this.saveStatusLabel?.setText(`BOSS LOOT X${notice.count}`);
       this.saveStatusLabel?.setTintColor(0xfbbf24);
-      this.spawnFloatingText(1180, 688, `LOOT STORED +$${this.formatNumber(notice.gold)}`, 0xfbbf24);
-      this.spawnFloatingText(1180, 724, notice.strongestWeapon.name, notice.strongestWeapon.tint);
+      this.spawnFloatingText(182, 778, `LOOT STORED +$${this.formatNumber(notice.gold)}`, 0xfbbf24);
+      this.spawnFloatingText(182, 814, notice.strongestWeapon.name, notice.strongestWeapon.tint);
       this.time.delayedCall(2200, () => {
         this.saveStatusLabel?.setText("SAVE READY");
         this.saveStatusLabel?.setTintColor(0x86efac);
@@ -540,6 +430,8 @@
     }
 
     createStage() {
+      this.battleCenterX = 626;
+      this.battleCenterY = 552;
       this.add.rectangle(36, 138, 1182, 796, 0x020202, 0.9).setOrigin(0).setStrokeStyle(2, 0x374151, 0.55);
       this.add.rectangle(54, 156, 1146, 760, 0x040404, 0.96).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.45);
 
@@ -548,38 +440,38 @@
         tint: 0xe5e7eb,
       });
 
-      this.waveLabel = new SpriteText(this, 968, 180, "WAVE 1", {
+      this.waveLabel = new SpriteText(this, 920, 180, "WAVE 1", {
         scale: 2,
         tint: 0xf8fafc,
       });
 
-      this.enemyTag = new SpriteText(this, 972, 220, "", {
+      this.enemyTag = new SpriteText(this, 924, 220, "", {
         scale: 1,
         tint: 0xf87171,
       });
 
-      this.soldierZone = this.add.container(92, 566);
-      this.soldierCountLabel = new SpriteText(this, 100, 850, "", {
+      this.soldierZone = this.add.container(0, 0);
+      this.soldierCountLabel = new SpriteText(this, 100, 856, "", {
         scale: 1,
         tint: 0x93c5fd,
       });
 
-      this.enemyShadow = this.add.ellipse(896, 744, 336, 70, 0x000000, 0.5);
-      this.monsterSprite = this.add.image(896, 578, "sheet", frame(28, 5)).setScale(7.1).setTint(0xf8fafc);
-      this.monsterGlow = this.add.image(896, 578, "sheet", frame(28, 5)).setScale(7.6).setTint(0xef4444).setAlpha(0.08);
+      this.enemyShadow = this.add.ellipse(this.battleCenterX, 738, 336, 70, 0x000000, 0.5);
+      this.monsterSprite = this.add.image(this.battleCenterX, this.battleCenterY, "sheet", frame(28, 5)).setScale(7.1).setTint(0xf8fafc);
+      this.monsterGlow = this.add.image(this.battleCenterX, this.battleCenterY, "sheet", frame(28, 5)).setScale(7.6).setTint(0xef4444).setAlpha(0.08);
 
-      this.monsterName = new SpriteText(this, 620, 812, "", {
-        scale: 2,
+      this.monsterName = new SpriteText(this, 500, 704, "", {
+        scale: 1.3,
         tint: 0xfca5a5,
       });
 
-      this.monsterHpLabel = new SpriteText(this, 620, 852, "", {
-        scale: 1,
+      this.monsterHpLabel = new SpriteText(this, 520, 734, "", {
+        scale: 0.85,
         tint: 0xf8fafc,
       });
 
-      this.hpBarBack = this.add.rectangle(620, 886, 432, 24, 0x111111, 1).setOrigin(0);
-      this.hpBarFill = this.add.rectangle(624, 890, 424, 16, 0xef4444, 1).setOrigin(0);
+      this.hpBarBack = this.add.rectangle(486, 760, 280, 16, 0x111111, 1).setOrigin(0);
+      this.hpBarFill = this.add.rectangle(489, 763, 274, 10, 0xef4444, 1).setOrigin(0);
     }
 
     createHud() {
@@ -721,7 +613,8 @@
         mage: { frequency: 420, endFrequency: 680, type: "triangle" },
         priest: { frequency: 380, endFrequency: 560, type: "triangle" },
         berserker: { frequency: 140, endFrequency: 100, type: "square" },
-        warlock: { frequency: 260, endFrequency: 180, type: "triangle" },
+        necromancer: { frequency: 260, endFrequency: 180, type: "triangle" },
+        skeleton: { frequency: 200, endFrequency: 140, type: "square" },
         paladin: { frequency: 260, endFrequency: 210, type: "square" },
       };
 
@@ -775,9 +668,11 @@
     runSimulation(dt, options = {}) {
       const { silent = false } = options;
 
-      if (!dt || this.lootModalOpen || this.settingsModalOpen) {
+      if (!dt || this.settingsModalOpen) {
         return;
       }
+
+      this.applyPassiveRegeneration(dt, { silent });
 
       this.getUnitKeys().forEach((key) => {
         if ((this.state[key] ?? 0) <= 0) {
@@ -789,13 +684,28 @@
 
         while (this.unitAttackTimers[key] <= 0) {
           this.unitAttackTimers[key] += this.getUnitAttackInterval(key);
-          this.attackMonsterWithUnit(key, { silent });
+          if (key === "priest") {
+            this.performPriestHeal({ silent });
+          } else if (key === "necromancer") {
+            this.performNecromancerRaise({ silent });
+          } else {
+            this.attackMonsterWithUnit(key, { silent });
+          }
 
           if (!this.state.monster || this.state.monster.health <= 0) {
             break;
           }
         }
       });
+
+      if (this.state.monster && this.getArmyTotal() > 0) {
+        this.enemyAttackTimer -= dt;
+
+        while (this.enemyAttackTimer <= 0 && this.state.monster && this.getArmyTotal() > 0) {
+          this.enemyAttackTimer += this.state.monster.attackInterval;
+          this.applyEnemyAttack(this.state.monster.damage, { silent });
+        }
+      }
 
       if (Date.now() - this.lastSaveTime >= SAVE_INTERVAL_MS) {
         this.saveGame();
@@ -983,18 +893,23 @@
         knight: "Heavy melee unit with strong weapon scaling.",
         rogue: "Very fast burst attacker with drum scaling.",
         mage: "Arcane caster with high forge scaling.",
-        priest: "Holy support caster boosted by banner and bounty.",
+        priest: "Cleric support that heals wounded allies.",
         berserker: "Slow heavy bruiser that grows with wave level.",
-        warlock: "Dark caster empowered by crystal income.",
+        necromancer: "Raises fallen troops into weak skeletons.",
         paladin: "Elite holy knight with strong mixed scaling.",
+        skeleton: "Weak undead soldier raised from your dead units.",
       }[unitKey] ?? "Army unit.";
 
       return {
         title: config.name,
         lines: [
           role,
-          `OWN ${count}  DMG ${this.formatNumber(damage)}`,
-          `HITS EVERY ${interval.toFixed(2)}S`,
+          unitKey === "priest"
+            ? `OWN ${count}  HEAL ${this.formatNumber(getPriestHealAmount(this.state, count))}`
+            : unitKey === "necromancer"
+              ? `OWN ${count}  RAISE ${this.formatNumber(getNecromancerRaiseCount(this.state, count))}`
+              : `OWN ${count}  DMG ${this.formatNumber(damage)}`,
+          `ACTS EVERY ${interval.toFixed(2)}S  HP ${this.formatNumber(this.getUnitHealthPool(unitKey).reduce((sum, value) => sum + value, 0))} / ${this.formatNumber((this.state[unitKey] ?? 0) * this.getUnitMaxHealth(unitKey))}`,
         ],
       };
     }
@@ -1031,17 +946,34 @@
         contract: {
           title: "BOUNTY",
           lines: [
-            "Increases the gold earned from every kill.",
+            "Increases the gold earned from every kill. Dead units also raise it.",
             `LEVEL ${this.state.contractLevel}  COST $${this.formatNumber(this.getContractCost())}`,
+            `FALLEN BONUS ${this.formatNumber(this.state.deathBountyBonus)}`,
             `CURRENT KILL GOLD $${this.formatNumber(this.getGoldPerKill())}`,
           ],
         },
         banner: {
           title: "BANNER",
           lines: [
-            "Boosts front-line and holy unit performance.",
+            "Boosts front-line and holy support performance.",
             `LEVEL ${this.state.bannerLevel}  COST $${this.formatNumber(this.getBannerCost())}`,
-            "Militia, priest, and paladin gain extra value from it.",
+            "Militia, cleric, and paladin gain extra value from it.",
+          ],
+        },
+        health: {
+          title: "FORTIFY",
+          lines: [
+            "Raises max health so enemies need more hits to kill units.",
+            `LEVEL ${this.state.healthLevel}  COST $${this.formatNumber(this.getHealthCost())}`,
+            `ARMY HP ${this.formatNumber(this.getArmyCurrentHealth())} / ${this.formatNumber(this.getArmyMaxHealth())}`,
+          ],
+        },
+        shield: {
+          title: "SHIELD",
+          lines: [
+            "Reduces enemy damage dealt to your units.",
+            `LEVEL ${this.state.shieldLevel}  COST $${this.formatNumber(this.getShieldCost())}`,
+            `REDUCTION ${Math.round(getDamageReduction(this.state) * 100)}%`,
           ],
         },
         resurrection: {
@@ -1050,6 +982,30 @@
             "Resets the run back to the start.",
             `GAIN ${this.getResurrectionGain()} ESSENCE FROM BEST WAVE ${this.state.bestWave}`,
             `PERMANENT DMG BONUS ${Math.floor((this.getPermanentDamageMultiplier() - 1) * 100)}%`,
+          ],
+        },
+        ascensionGold: {
+          title: "HOARD",
+          lines: [
+            "Permanent gold gain bought with essence.",
+            `LEVEL ${this.state.ascensionGoldLevel}  COST ${this.formatNumber(this.getAscensionGoldCost())} ESSENCE`,
+            `CURRENT BONUS +${Math.round((this.getPermanentGoldMultiplier() - 1) * 100)}% GOLD`,
+          ],
+        },
+        ascensionRegen: {
+          title: "RENEWAL",
+          lines: [
+            "Permanent life regeneration for the whole army.",
+            `LEVEL ${this.state.ascensionRegenLevel}  COST ${this.formatNumber(this.getAscensionRegenCost())} ESSENCE`,
+            `CURRENT REGEN ${this.formatNumber(this.getPermanentRegenPerSecond())} HP/S`,
+          ],
+        },
+        ascensionSpeed: {
+          title: "HASTE",
+          lines: [
+            "Permanent attack speed for all units.",
+            `LEVEL ${this.state.ascensionSpeedLevel}  COST ${this.formatNumber(this.getAscensionSpeedCost())} ESSENCE`,
+            `CURRENT BONUS +${Math.round((this.getPermanentAttackSpeedMultiplier() - 1) * 100)}% SPEED`,
           ],
         },
       };
@@ -1093,148 +1049,283 @@
         return {
           title: "EMPTY ARMORY SLOT",
           lines: [
-            "Boss chests can place weapons here.",
-            "Click a stored weapon to equip it.",
+            "Bosses always drop legendary items here.",
+            "Items can boost damage, gold, and attack speed.",
           ],
         };
       }
 
-      const sellValue = Math.max(10, weapon.bonus * 12);
+      const sellValue = this.getItemSellValue(weapon);
       return {
-        title: weapon.name,
+        title: `${weapon.tier.title} ${weapon.name}`,
         lines: [
-          `POWER +${weapon.bonus}`,
+          `DMG +${this.formatNumber(weapon.damageBonus)}  GOLD +${Math.round((weapon.goldMultiplier - 1) * 100)}%`,
+          `SPEED +${Math.round((weapon.speedMultiplier - 1) * 100)}%  SCORE ${this.formatNumber(this.getItemScore(weapon))}`,
           this.state.equippedWeapon?.id === weapon.id ? "CURRENTLY EQUIPPED" : "CLICK TO EQUIP",
           `DRAG TO SELL FOR $${this.formatNumber(sellValue)}`,
         ],
       };
     }
 
-    deriveUnitPriceCounts(savedState = {}) {
-      const source = savedState ?? {};
+    createUnitShopSpec(key, y, description) {
+      const config = this.unitConfigs[key];
 
       return {
-        militia: source.militia ?? 1,
-        archer: source.archer ?? 0,
-        knight: source.knight ?? 0,
-        rogue: source.rogue ?? 0,
-        mage: source.mage ?? 0,
-        priest: source.priest ?? 0,
-        berserker: source.berserker ?? 0,
-        warlock: source.warlock ?? 0,
-        paladin: source.paladin ?? 0,
+        key,
+        x: 20,
+        y,
+        width: 430,
+        height: 96,
+        icon: config.frame,
+        tint: config.tint,
+        title: config.name,
+        description,
+        cost: () => this.getUnitCost(key),
+        canBuy: () => this.state.gold >= this.getUnitCost(key),
+        onBuy: () => this.buyUnitByKey(key, { commitUi: false }),
       };
     }
 
-    deriveUpgradePriceLevels(savedState = {}) {
-      const source = savedState ?? {};
+    buyUnitByKey(key, options = {}) {
+      const { commitUi = true } = options;
 
-      return {
-        weapon: source.weaponLevel ?? 0,
-        drum: source.drumLevel ?? 0,
-        contract: source.contractLevel ?? 0,
-        banner: source.bannerLevel ?? 0,
-      };
-    }
-
-    getUnitPriceCount(key) {
-      return this.state.unitPriceCounts?.[key] ?? 0;
-    }
-
-    getUpgradePriceLevel(key) {
-      return this.state.upgradePriceLevels?.[key] ?? 0;
-    }
-
-    increaseUnitPriceCount(key) {
-      this.state.unitPriceCounts[key] = this.getUnitPriceCount(key) + 1;
-    }
-
-    increaseUpgradePriceLevel(key) {
-      this.state.upgradePriceLevels[key] = this.getUpgradePriceLevel(key) + 1;
-    }
-
-    applyWeb3Reincarnation() {
-      this.state.unitPriceCounts = {
-        militia: 0,
-        archer: 0,
-        knight: 0,
-        rogue: 0,
-        mage: 0,
-        priest: 0,
-        berserker: 0,
-        warlock: 0,
-        paladin: 0,
-      };
-      this.state.upgradePriceLevels = {
-        weapon: 0,
-        drum: 0,
-        contract: 0,
-        banner: 0,
-      };
-      this.saveStatusLabel?.setText("AGE BURNED");
-      this.saveStatusLabel?.setTintColor(0xfbbf24);
-      this.time.delayedCall(1600, () => {
-        this.saveStatusLabel?.setText("SAVE READY");
-        this.saveStatusLabel?.setTintColor(0x86efac);
-      });
-      this.saveGame();
-      this.refreshUi(true);
-      this.spawnFloatingText(1180, 688, "PRICE RESET", 0xfbbf24);
-    }
-
-    async verifyWeb3Reincarnation(detail) {
-      const { ethers } = window;
-      const runtimeConfig = window.AGENRA_WEB3_RUNTIME?.config;
-      const txHash = detail?.txHash;
-      const contractAddress = detail?.contractAddress;
-      const wallet = detail?.wallet;
-      const nonce = BigInt(detail?.nonce ?? 0);
-
-      if (!ethers || !runtimeConfig?.rpcUrl || !txHash || !contractAddress || !wallet || nonce <= 0n) {
+      if (!this.unitConfigs[key]) {
         return false;
       }
 
-      try {
-        const provider = new ethers.JsonRpcProvider(runtimeConfig.rpcUrl);
-        const receipt = await provider.getTransactionReceipt(txHash);
+      const cost = this.getUnitCost(key);
 
-        if (!receipt || receipt.status !== 1 || receipt.to?.toLowerCase() !== contractAddress.toLowerCase()) {
-          return false;
-        }
-
-        const iface = new ethers.Interface([
-          "event Reincarnated(address indexed account, uint256 burnedAmount, uint256 nonce)",
-          "function reincarnationNonce(address account) view returns (uint256)",
-        ]);
-        const eventTopic = iface.getEvent("Reincarnated").topicHash;
-        const targetAmount = ethers.parseUnits("1", 18);
-        const contract = new ethers.Contract(contractAddress, iface, provider);
-        const currentNonce = await contract.reincarnationNonce(wallet);
-        const consumedNonce = BigInt(this.state.consumedReincarnationNonces?.[wallet.toLowerCase()] ?? 0);
-
-        if (currentNonce < nonce || nonce <= consumedNonce) {
-          return false;
-        }
-
-        const matched = receipt.logs.some((log) => {
-          if (log.address.toLowerCase() !== contractAddress.toLowerCase() || log.topics[0] !== eventTopic) {
-            return false;
-          }
-
-          const decoded = iface.decodeEventLog("Reincarnated", log.data, log.topics);
-          return decoded.account.toLowerCase() === wallet.toLowerCase()
-            && decoded.burnedAmount === targetAmount
-            && decoded.nonce === nonce;
-        });
-
-        if (matched) {
-          this.state.consumedReincarnationNonces[wallet.toLowerCase()] = nonce.toString();
-        }
-
-        return matched;
-      } catch (_) {
+      if (this.state.gold < cost) {
         return false;
       }
+
+      this.state.gold -= cost;
+      this.state[key] += 1;
+      this.syncUnitHealthForAddedUnits(key, 1);
+      this.refreshArmy();
+
+      if (commitUi) {
+        this.saveGame();
+        this.refreshUi(true);
+      }
+
+      return true;
+    }
+
+    buyUpgradeByKey(key, options = {}) {
+      const { commitUi = true } = options;
+      const upgradeMap = {
+        weapon: { cost: () => this.getWeaponCost(), levelField: "weaponLevel" },
+        drum: { cost: () => this.getDrumCost(), levelField: "drumLevel" },
+        contract: { cost: () => this.getContractCost(), levelField: "contractLevel" },
+        banner: { cost: () => this.getBannerCost(), levelField: "bannerLevel" },
+        health: { cost: () => this.getHealthCost(), levelField: "healthLevel" },
+        shield: { cost: () => this.getShieldCost(), levelField: "shieldLevel" },
+      };
+
+      const config = upgradeMap[key];
+
+      if (!config) {
+        return false;
+      }
+
+      const cost = config.cost();
+
+      if (this.state.gold < cost) {
+        return false;
+      }
+
+      this.state.gold -= cost;
+      this.state[config.levelField] += 1;
+
+      if (key === "health") {
+        this.initializeUnitHealthPools();
+      }
+
+      if (commitUi) {
+        this.saveGame();
+        this.refreshUi(true);
+      }
+
+      return true;
+    }
+
+    buyAscensionByKey(key, options = {}) {
+      const { commitUi = true } = options;
+      const ascensionMap = {
+        ascensionGold: { cost: () => this.getAscensionGoldCost(), levelField: "ascensionGoldLevel" },
+        ascensionRegen: { cost: () => this.getAscensionRegenCost(), levelField: "ascensionRegenLevel" },
+        ascensionSpeed: { cost: () => this.getAscensionSpeedCost(), levelField: "ascensionSpeedLevel" },
+      };
+
+      const config = ascensionMap[key];
+
+      if (!config) {
+        return false;
+      }
+
+      const cost = config.cost();
+
+      if ((this.state.essence ?? 0) < cost) {
+        return false;
+      }
+
+      this.state.essence -= cost;
+      this.state[config.levelField] += 1;
+
+      if (commitUi) {
+        this.saveGame();
+        this.refreshUi(true);
+      }
+
+      return true;
+    }
+
+    createUpgradeShopSpec({ key, y, icon, tint, title, description, cost, levelField }) {
+      return {
+        key,
+        x: 20,
+        y,
+        width: 430,
+        height: 96,
+        icon,
+        tint,
+        title,
+        description,
+        cost,
+        canBuy: () => this.state.gold >= cost(),
+        onBuy: () => this.buyUpgradeByKey(key, { commitUi: false }),
+      };
+    }
+
+    createShopSpecs() {
+      return [
+        this.createUnitShopSpec("militia", 30, "FRONT CORE"),
+        this.createUnitShopSpec("archer", 142, "RANGED VOLLEY"),
+        this.createUnitShopSpec("knight", 254, "ELITE WALL"),
+        this.createUnitShopSpec("rogue", 366, "FAST BURST"),
+        this.createUnitShopSpec("mage", 478, "ARCANE BLAST"),
+        this.createUnitShopSpec("priest", 590, "CLERIC HEAL"),
+        this.createUnitShopSpec("berserker", 702, "RAGE CLEAVE"),
+        this.createUnitShopSpec("necromancer", 814, "RAISE DEAD"),
+        this.createUnitShopSpec("paladin", 926, "VOW STRIKE"),
+        this.createUpgradeShopSpec({
+          key: "blade",
+          y: 1120,
+          icon: this.uiFrames.sword,
+          tint: 0x93c5fd,
+          title: "FORGE",
+          description: "ALL DMG UP",
+          cost: () => this.getWeaponCost(),
+          levelField: "weaponLevel",
+        }),
+        this.createUpgradeShopSpec({
+          key: "drum",
+          y: 1232,
+          icon: this.uiFrames.drum,
+          tint: 0xfca5a5,
+          title: "WAR DRUM",
+          description: "ATK SPEED",
+          cost: () => this.getDrumCost(),
+          levelField: "drumLevel",
+        }),
+        this.createUpgradeShopSpec({
+          key: "contract",
+          y: 1344,
+          icon: this.uiFrames.coin,
+          tint: 0xfcd34d,
+          title: "BOUNTY",
+          description: "MORE GOLD",
+          cost: () => this.getContractCost(),
+          levelField: "contractLevel",
+        }),
+        this.createUpgradeShopSpec({
+          key: "banner",
+          y: 1456,
+          icon: this.uiFrames.banner,
+          tint: 0x86efac,
+          title: "BANNER",
+          description: "FRONT BONUS",
+          cost: () => this.getBannerCost(),
+          levelField: "bannerLevel",
+        }),
+        this.createUpgradeShopSpec({
+          key: "health",
+          y: 1568,
+          icon: this.uiFrames.recruit,
+          tint: 0x7dd3fc,
+          title: "FORTIFY",
+          description: "UNIT HP UP",
+          cost: () => this.getHealthCost(),
+          levelField: "healthLevel",
+        }),
+        this.createUpgradeShopSpec({
+          key: "shield",
+          y: 1680,
+          icon: this.uiFrames.cardAlt,
+          tint: 0x93c5fd,
+          title: "SHIELD",
+          description: "DMG REDUCTION",
+          cost: () => this.getShieldCost(),
+          levelField: "shieldLevel",
+        }),
+        {
+          key: "resurrection",
+          x: 20,
+          y: 1828,
+          width: 430,
+          height: 108,
+          icon: frame(40, 1),
+          tint: 0xfbbf24,
+          title: "RESURRECTION",
+          description: "RESET RUN FOR PERM DMG",
+          cost: () => this.getResurrectionGain(),
+          canBuy: () => this.getResurrectionGain() > 0,
+          onBuy: () => this.doResurrection(),
+        },
+        {
+          key: "ascensionGold",
+          x: 20,
+          y: 1952,
+          width: 430,
+          height: 96,
+          icon: this.uiFrames.coin,
+          tint: 0xfacc15,
+          title: "HOARD",
+          description: "PERM GOLD",
+          cost: () => this.getAscensionGoldCost(),
+          canBuy: () => (this.state.essence ?? 0) >= this.getAscensionGoldCost(),
+          onBuy: () => this.buyAscensionByKey("ascensionGold", { commitUi: false }),
+        },
+        {
+          key: "ascensionRegen",
+          x: 20,
+          y: 2064,
+          width: 430,
+          height: 96,
+          icon: this.uiFrames.recruit,
+          tint: 0x86efac,
+          title: "RENEWAL",
+          description: "HP REGEN",
+          cost: () => this.getAscensionRegenCost(),
+          canBuy: () => (this.state.essence ?? 0) >= this.getAscensionRegenCost(),
+          onBuy: () => this.buyAscensionByKey("ascensionRegen", { commitUi: false }),
+        },
+        {
+          key: "ascensionSpeed",
+          x: 20,
+          y: 2176,
+          width: 430,
+          height: 96,
+          icon: this.uiFrames.drum,
+          tint: 0xc084fc,
+          title: "HASTE",
+          description: "ATK SPEED",
+          cost: () => this.getAscensionSpeedCost(),
+          canBuy: () => (this.state.essence ?? 0) >= this.getAscensionSpeedCost(),
+          onBuy: () => this.buyAscensionByKey("ascensionSpeed", { commitUi: false }),
+        },
+      ];
     }
 
     createShop() {
@@ -1318,7 +1409,7 @@
 
       this.shopViewportTop = 182;
       this.shopViewportHeight = 678;
-      this.shopContentHeight = 2140;
+      this.shopContentHeight = 3020;
       this.shopContent = this.add.container(0, this.shopViewportTop);
       this.shopRoot.add(this.shopContent);
 
@@ -1336,270 +1427,12 @@
         tint: 0xe5e7eb,
       }));
 
-      this.shopContent.add(new SpriteText(this, 24, 1572, "ASCENSION", {
+      this.shopContent.add(new SpriteText(this, 24, 1796, "ASCENSION", {
         scale: 1,
         tint: 0xe5e7eb,
       }));
 
-      const buttonSpecs = [
-        {
-          key: "militia",
-          x: 20,
-          y: 30,
-          width: 430,
-          height: 96,
-          icon: this.unitConfigs.militia.frame,
-          tint: this.unitConfigs.militia.tint,
-          title: "MILITIA",
-          description: "FRONT CORE",
-          cost: () => this.getUnitCost("militia"),
-          canBuy: () => this.state.gold >= this.getUnitCost("militia"),
-          onBuy: () => {
-            this.state.gold -= this.getUnitCost("militia");
-            this.state.militia += 1;
-            this.increaseUnitPriceCount("militia");
-            this.refreshArmy();
-          },
-        },
-        {
-          key: "archer",
-          x: 20,
-          y: 142,
-          width: 430,
-          height: 96,
-          icon: this.unitConfigs.archer.frame,
-          tint: this.unitConfigs.archer.tint,
-          title: "ARCHER",
-          description: "RANGED VOLLEY",
-          cost: () => this.getUnitCost("archer"),
-          canBuy: () => this.state.gold >= this.getUnitCost("archer"),
-          onBuy: () => {
-            this.state.gold -= this.getUnitCost("archer");
-            this.state.archer += 1;
-            this.increaseUnitPriceCount("archer");
-            this.refreshArmy();
-          },
-        },
-        {
-          key: "knight",
-          x: 20,
-          y: 254,
-          width: 430,
-          height: 96,
-          icon: this.unitConfigs.knight.frame,
-          tint: this.unitConfigs.knight.tint,
-          title: "KNIGHT",
-          description: "ELITE WALL",
-          cost: () => this.getUnitCost("knight"),
-          canBuy: () => this.state.gold >= this.getUnitCost("knight"),
-          onBuy: () => {
-            this.state.gold -= this.getUnitCost("knight");
-            this.state.knight += 1;
-            this.increaseUnitPriceCount("knight");
-            this.refreshArmy();
-          },
-        },
-        {
-          key: "rogue",
-          x: 20,
-          y: 366,
-          width: 430,
-          height: 96,
-          icon: this.unitConfigs.rogue.frame,
-          tint: this.unitConfigs.rogue.tint,
-          title: "ROGUE",
-          description: "FAST BURST",
-          cost: () => this.getUnitCost("rogue"),
-          canBuy: () => this.state.gold >= this.getUnitCost("rogue"),
-          onBuy: () => {
-            this.state.gold -= this.getUnitCost("rogue");
-            this.state.rogue += 1;
-            this.increaseUnitPriceCount("rogue");
-            this.refreshArmy();
-          },
-        },
-        {
-          key: "mage",
-          x: 20,
-          y: 478,
-          width: 430,
-          height: 96,
-          icon: this.unitConfigs.mage.frame,
-          tint: this.unitConfigs.mage.tint,
-          title: "MAGE",
-          description: "ARCANE BLAST",
-          cost: () => this.getUnitCost("mage"),
-          canBuy: () => this.state.gold >= this.getUnitCost("mage"),
-          onBuy: () => {
-            this.state.gold -= this.getUnitCost("mage");
-            this.state.mage += 1;
-            this.increaseUnitPriceCount("mage");
-            this.refreshArmy();
-          },
-        },
-        {
-          key: "priest",
-          x: 20,
-          y: 590,
-          width: 430,
-          height: 96,
-          icon: this.unitConfigs.priest.frame,
-          tint: this.unitConfigs.priest.tint,
-          title: "PRIEST",
-          description: "HOLY FIRE",
-          cost: () => this.getUnitCost("priest"),
-          canBuy: () => this.state.gold >= this.getUnitCost("priest"),
-          onBuy: () => {
-            this.state.gold -= this.getUnitCost("priest");
-            this.state.priest += 1;
-            this.increaseUnitPriceCount("priest");
-            this.refreshArmy();
-          },
-        },
-        {
-          key: "berserker",
-          x: 20,
-          y: 702,
-          width: 430,
-          height: 96,
-          icon: this.unitConfigs.berserker.frame,
-          tint: this.unitConfigs.berserker.tint,
-          title: "BERSERKER",
-          description: "RAGE CLEAVE",
-          cost: () => this.getUnitCost("berserker"),
-          canBuy: () => this.state.gold >= this.getUnitCost("berserker"),
-          onBuy: () => {
-            this.state.gold -= this.getUnitCost("berserker");
-            this.state.berserker += 1;
-            this.increaseUnitPriceCount("berserker");
-            this.refreshArmy();
-          },
-        },
-        {
-          key: "warlock",
-          x: 20,
-          y: 814,
-          width: 430,
-          height: 96,
-          icon: this.unitConfigs.warlock.frame,
-          tint: this.unitConfigs.warlock.tint,
-          title: "WARLOCK",
-          description: "CURSE BOLT",
-          cost: () => this.getUnitCost("warlock"),
-          canBuy: () => this.state.gold >= this.getUnitCost("warlock"),
-          onBuy: () => {
-            this.state.gold -= this.getUnitCost("warlock");
-            this.state.warlock += 1;
-            this.increaseUnitPriceCount("warlock");
-            this.refreshArmy();
-          },
-        },
-        {
-          key: "paladin",
-          x: 20,
-          y: 926,
-          width: 430,
-          height: 96,
-          icon: this.unitConfigs.paladin.frame,
-          tint: this.unitConfigs.paladin.tint,
-          title: "PALADIN",
-          description: "VOW STRIKE",
-          cost: () => this.getUnitCost("paladin"),
-          canBuy: () => this.state.gold >= this.getUnitCost("paladin"),
-          onBuy: () => {
-            this.state.gold -= this.getUnitCost("paladin");
-            this.state.paladin += 1;
-            this.increaseUnitPriceCount("paladin");
-            this.refreshArmy();
-          },
-        },
-        {
-          key: "blade",
-          x: 20,
-          y: 1120,
-          width: 430,
-          height: 96,
-          icon: this.uiFrames.sword,
-          tint: 0x93c5fd,
-          title: "FORGE",
-          description: "ALL DMG UP",
-          cost: () => this.getWeaponCost(),
-          canBuy: () => this.state.gold >= this.getWeaponCost(),
-          onBuy: () => {
-            this.state.gold -= this.getWeaponCost();
-            this.state.weaponLevel += 1;
-            this.increaseUpgradePriceLevel("weapon");
-          },
-        },
-        {
-          key: "drum",
-          x: 20,
-          y: 1232,
-          width: 430,
-          height: 96,
-          icon: this.uiFrames.drum,
-          tint: 0xfca5a5,
-          title: "WAR DRUM",
-          description: "ATK SPEED",
-          cost: () => this.getDrumCost(),
-          canBuy: () => this.state.gold >= this.getDrumCost(),
-          onBuy: () => {
-            this.state.gold -= this.getDrumCost();
-            this.state.drumLevel += 1;
-            this.increaseUpgradePriceLevel("drum");
-          },
-        },
-        {
-          key: "contract",
-          x: 20,
-          y: 1344,
-          width: 430,
-          height: 96,
-          icon: this.uiFrames.coin,
-          tint: 0xfcd34d,
-          title: "BOUNTY",
-          description: "MORE GOLD",
-          cost: () => this.getContractCost(),
-          canBuy: () => this.state.gold >= this.getContractCost(),
-          onBuy: () => {
-            this.state.gold -= this.getContractCost();
-            this.state.contractLevel += 1;
-            this.increaseUpgradePriceLevel("contract");
-          },
-        },
-        {
-          key: "banner",
-          x: 20,
-          y: 1456,
-          width: 430,
-          height: 96,
-          icon: this.uiFrames.banner,
-          tint: 0x86efac,
-          title: "BANNER",
-          description: "FRONT BONUS",
-          cost: () => this.getBannerCost(),
-          canBuy: () => this.state.gold >= this.getBannerCost(),
-          onBuy: () => {
-            this.state.gold -= this.getBannerCost();
-            this.state.bannerLevel += 1;
-            this.increaseUpgradePriceLevel("banner");
-          },
-        },
-        {
-          key: "resurrection",
-          x: 20,
-          y: 1604,
-          width: 430,
-          height: 108,
-          icon: frame(40, 1),
-          tint: 0xfbbf24,
-          title: "RESURRECTION",
-          description: "RESET RUN FOR PERM DMG",
-          cost: () => this.getResurrectionGain(),
-          canBuy: () => this.getResurrectionGain() > 0,
-          onBuy: () => this.doResurrection(),
-        },
-      ];
+      const buttonSpecs = this.createShopSpecs();
 
       buttonSpecs.forEach((spec) => {
         const button = this.createShopButton(spec);
@@ -1700,30 +1533,35 @@
     }
 
     createInventoryPanel() {
-      this.inventoryPanel = this.add.container(20, 1740);
-      const panelBg = this.add.rectangle(0, 0, 430, 328, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
+      this.inventoryPanel = this.add.container(20, 2380);
+      const panelBg = this.add.rectangle(0, 0, 430, 418, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
       const title = new SpriteText(this, 16, 10, "ARMORY", {
         scale: 1,
         tint: 0xf8fafc,
       });
-      const hint = new SpriteText(this, 16, 28, "CLICK TO EQUIP", {
+      const hint = new SpriteText(this, 16, 28, "CLICK TO EQUIP OR DRAG TO SELL", {
         scale: 1,
         tint: 0x94a3b8,
+      });
+      this.armoryStatusLabel = new SpriteText(this, 16, 52, "EQUIPPED NONE", {
+        scale: 1,
+        tint: 0xfbbf24,
       });
       this.sellDropLabel = new SpriteText(this, 16, 52, "DROP HERE TO SELL", {
         scale: 1,
         tint: 0xfca5a5,
       });
-      this.sellZone = this.add.rectangle(16, 74, 398, 42, 0x150909, 1).setOrigin(0).setStrokeStyle(2, 0xf87171, 0.8);
-      this.sellZoneIcon = this.add.image(28, 84, "sheet", frame(44, 11)).setOrigin(0).setScale(1.25).setTint(0xf87171);
-      this.sellZoneText = new SpriteText(this, 56, 86, "SELL", {
+      this.sellDropLabel.y = 76;
+      this.sellZone = this.add.rectangle(16, 98, 398, 42, 0x150909, 1).setOrigin(0).setStrokeStyle(2, 0xf87171, 0.8);
+      this.sellZoneIcon = this.add.image(28, 108, "sheet", frame(44, 11)).setOrigin(0).setScale(1.25).setTint(0xf87171);
+      this.sellZoneText = new SpriteText(this, 56, 110, "SELL", {
         scale: 1,
         tint: 0xf87171,
       });
-      this.sellZoneHit = this.add.zone(16, 74, 398, 42).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 398, 42), Phaser.Geom.Rectangle.Contains);
+      this.sellZoneHit = this.add.zone(16, 98, 398, 42).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 398, 42), Phaser.Geom.Rectangle.Contains);
 
       this.inventorySlots = [];
-      this.inventoryPanel.add([panelBg, title, hint, this.sellZone, this.sellZoneIcon, this.sellZoneText, this.sellDropLabel, this.sellZoneHit]);
+      this.inventoryPanel.add([panelBg, title, hint, this.armoryStatusLabel, this.sellZone, this.sellZoneIcon, this.sellZoneText, this.sellDropLabel, this.sellZoneHit]);
       this.attachTooltip(this.sellZoneHit, () => ({
         title: "SELL ZONE",
         lines: [
@@ -1732,17 +1570,17 @@
         ],
       }));
 
-      for (let index = 0; index < 4; index += 1) {
+      for (let index = 0; index < INVENTORY_SIZE; index += 1) {
         const x = 14;
-        const y = 130 + index * 46;
+        const y = 154 + index * 42;
         const slot = this.add.container(x, y);
-        const bg = this.add.rectangle(0, 0, 402, 40, 0x050505, 1).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.8);
-        const icon = this.add.image(10, 11, "sheet", this.uiFrames.blade).setOrigin(0).setScale(1.45).setTint(0x64748b);
-        const label = new SpriteText(this, 40, 16, "EMPTY", {
+        const bg = this.add.rectangle(0, 0, 402, 36, 0x050505, 1).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.8);
+        const icon = this.add.image(8, 9, "sheet", this.uiFrames.blade).setOrigin(0).setScale(1.25).setTint(0x64748b);
+        const label = new SpriteText(this, 34, 6, "EMPTY", {
           scale: 1,
           tint: 0x64748b,
         });
-        const hit = this.add.zone(0, 0, 402, 40).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 402, 40), Phaser.Geom.Rectangle.Contains);
+        const hit = this.add.zone(0, 0, 402, 36).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 402, 36), Phaser.Geom.Rectangle.Contains);
 
         slot.add([bg, icon, label, hit]);
         slot.setSize(402, 40);
@@ -1774,50 +1612,27 @@
       this.lootModal.setDepth(1000);
       this.lootModal.setVisible(false);
 
-      const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.7).setOrigin(0);
-      const panel = this.add.rectangle(480, 220, 640, 280, 0x020202, 0.98).setOrigin(0).setStrokeStyle(2, 0x475569, 0.8);
-      const title = new SpriteText(this, 550, 258, "BOSS CHEST", {
+      const shade = this.add.rectangle(28, 700, 520, 180, 0x000000, 0.05).setOrigin(0);
+      const panel = this.add.rectangle(28, 700, 520, 180, 0x020202, 0.98).setOrigin(0).setStrokeStyle(2, 0x475569, 0.8);
+      const title = new SpriteText(this, 60, 722, "LOOT DROP", {
         scale: 2,
         tint: 0xfbbf24,
       });
-      this.lootNameText = new SpriteText(this, 550, 322, "", {
+      this.lootNameText = new SpriteText(this, 112, 770, "", {
         scale: 1,
         tint: 0xf8fafc,
       });
-      this.lootStatText = new SpriteText(this, 550, 362, "", {
+      this.lootStatText = new SpriteText(this, 112, 808, "", {
         scale: 1,
         tint: 0x93c5fd,
       });
-      this.lootChestHint = new SpriteText(this, 550, 402, "CLAIM TO STORE OR EQUIP", {
+      this.lootChestHint = new SpriteText(this, 112, 846, "AUTO STORED IN ARMORY", {
         scale: 1,
         tint: 0x94a3b8,
       });
-      this.lootIcon = this.add.image(508, 314, "sheet", this.uiFrames.blade).setOrigin(0).setScale(3.2).setTint(0xfbbf24);
+      this.lootIcon = this.add.image(56, 770, "sheet", this.uiFrames.blade).setOrigin(0).setScale(2.2).setTint(0xfbbf24);
 
-      const claimButton = this.add.container(706, 444);
-      const claimBg = this.add.rectangle(0, 0, 188, 44, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0xfbbf24, 0.8);
-      const claimLabel = new SpriteText(this, 28, 12, "CLAIM", {
-        scale: 1,
-        tint: 0xfbbf24,
-      });
-      const claimHit = this.add.zone(0, 0, 188, 44).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 188, 44), Phaser.Geom.Rectangle.Contains);
-      claimButton.add([claimBg, claimLabel, claimHit]);
-      claimButton.setSize(188, 44);
-      claimHit.on("pointerdown", () => {
-        this.playUiClickSound();
-        this.claimChestReward();
-      });
-      claimHit.on("pointerover", () => claimBg.setFillStyle(0x151515, 1));
-      claimHit.on("pointerout", () => claimBg.setFillStyle(0x090909, 1));
-      this.attachTooltip(claimHit, () => ({
-        title: "CLAIM CHEST",
-        lines: [
-          "Takes the boss reward weapon and bonus gold.",
-          "The weapon is stored in the armory and can auto-equip if stronger.",
-        ],
-      }));
-
-      this.lootModal.add([shade, panel, title, this.lootNameText, this.lootStatText, this.lootChestHint, this.lootIcon, claimButton]);
+      this.lootModal.add([shade, panel, title, this.lootNameText, this.lootStatText, this.lootChestHint, this.lootIcon]);
     }
 
     createSettingsModal() {
@@ -1950,6 +1765,322 @@
       this.saveGame();
     }
 
+    initializeUnitHealthPools() {
+      this.state.unitHealth ??= {};
+
+      this.getUnitKeys().forEach((key) => {
+        const count = this.state[key] ?? 0;
+        const maxHealth = this.getUnitMaxHealth(key);
+        const current = this.state.unitHealth[key];
+        const normalizePool = (totalHealth) => {
+          const pool = [];
+          let remaining = Phaser.Math.Clamp(Number(totalHealth) || 0, 0, count * maxHealth);
+
+          for (let index = 0; index < count; index += 1) {
+            const value = Math.min(maxHealth, remaining);
+            pool.push(value > 0 ? value : maxHealth);
+            remaining -= value;
+          }
+
+          return pool.length ? pool : Array.from({ length: count }, () => maxHealth);
+        };
+
+        if (Array.isArray(current)) {
+          const nextPool = current
+            .slice(0, count)
+            .map((value) => Phaser.Math.Clamp(Number(value) || 0, 0, maxHealth));
+
+          while (nextPool.length < count) {
+            nextPool.push(maxHealth);
+          }
+
+          this.state.unitHealth[key] = nextPool;
+          return;
+        }
+
+        if (typeof current === "number" && !Number.isNaN(current)) {
+          this.state.unitHealth[key] = normalizePool(current);
+          return;
+        }
+
+        this.state.unitHealth[key] = Array.from({ length: count }, () => maxHealth);
+      });
+    }
+
+    getUnitHealthPool(key) {
+      const pool = this.state.unitHealth?.[key];
+      return Array.isArray(pool) ? pool : [];
+    }
+
+    getUnitMaxHealth(key) {
+      return getUnitMaxHealth(this.state, key, this.unitConfigs);
+    }
+
+    getArmyCurrentHealth() {
+      return this.getUnitKeys().reduce((sum, key) => sum + this.getUnitHealthPool(key).reduce((hp, value) => hp + value, 0), 0);
+    }
+
+    getArmyMaxHealth() {
+      return this.getUnitKeys().reduce((sum, key) => sum + (this.state[key] ?? 0) * this.getUnitMaxHealth(key), 0);
+    }
+
+    syncUnitHealthForAddedUnits(key, addedCount = 1) {
+      const pool = this.getUnitHealthPool(key);
+      const maxHealth = this.getUnitMaxHealth(key);
+
+      for (let index = 0; index < addedCount; index += 1) {
+        pool.push(maxHealth);
+      }
+
+      this.state.unitHealth[key] = pool;
+    }
+
+    applyHealing(amount) {
+      if (amount <= 0) {
+        return { healed: 0, targets: [] };
+      }
+
+      let remaining = amount;
+      let healed = 0;
+      const healedTargets = [];
+      const targets = [];
+
+      this.getUnitKeys().forEach((key) => {
+        const maxHealth = this.getUnitMaxHealth(key);
+        this.getUnitHealthPool(key).forEach((value, index) => {
+          const missing = maxHealth - value;
+
+          if (missing > 0) {
+            targets.push({ key, index, missing });
+          }
+        });
+      });
+
+      targets.sort((left, right) => right.missing - left.missing);
+
+      targets.forEach(({ key, index }) => {
+        if (remaining <= 0) {
+          return;
+        }
+
+        const maxHealth = this.getUnitMaxHealth(key);
+        const pool = this.getUnitHealthPool(key);
+        const current = pool[index] ?? 0;
+        const missing = Math.max(0, maxHealth - current);
+
+        if (missing <= 0) {
+          return;
+        }
+
+        const applied = Math.min(missing, remaining);
+        pool[index] = current + applied;
+        this.state.unitHealth[key] = pool;
+        remaining -= applied;
+        healed += applied;
+        healedTargets.push({ key, amount: applied, index });
+      });
+
+      return { healed, targets: healedTargets };
+    }
+
+    applyPassiveRegeneration(dt, options = {}) {
+      const { silent = false } = options;
+      const regenPerSecond = this.getPermanentRegenPerSecond();
+
+      if (regenPerSecond <= 0 || dt <= 0 || this.getArmyTotal() <= 0) {
+        return;
+      }
+
+      this.passiveRegenBuffer += regenPerSecond * dt;
+      const healAmount = Math.floor(this.passiveRegenBuffer);
+
+      if (healAmount <= 0) {
+        return;
+      }
+
+      this.passiveRegenBuffer -= healAmount;
+      const result = this.applyHealing(healAmount);
+
+      if (!silent && result.healed > 0) {
+        this.spawnFloatingText(292, 314, `REGEN +${this.formatNumber(result.healed)}`, 0x86efac);
+      }
+    }
+
+    applyEnemyAttack(damage, options = {}) {
+      const { silent = false } = options;
+
+      if (damage <= 0 || this.getArmyTotal() <= 0) {
+        return;
+      }
+
+      const livingKeys = this.getUnitKeys().filter((key) => this.getUnitHealthPool(key).length > 0);
+
+      if (!livingKeys.length) {
+        return;
+      }
+
+      const targetKey = Phaser.Utils.Array.GetRandom(livingKeys);
+      const targetPool = this.getUnitHealthPool(targetKey);
+      const targetIndex = Phaser.Math.Between(0, targetPool.length - 1);
+      const currentHealth = targetPool[targetIndex] ?? this.getUnitMaxHealth(targetKey);
+      const reducedDamage = Math.max(1, Math.floor(damage * (1 - getDamageReduction(this.state))));
+      const nextHealth = Math.max(0, currentHealth - reducedDamage);
+      const hadNecromancer = (this.state.necromancer ?? 0) > 0;
+      const targetSlot = this.soldierSlotsByKey[targetKey];
+      let deaths = 0;
+
+      if (nextHealth <= 0) {
+        targetPool.splice(targetIndex, 1);
+        this.state[targetKey] = Math.max(0, (this.state[targetKey] ?? 0) - 1);
+        deaths = 1;
+      } else {
+        targetPool[targetIndex] = nextHealth;
+      }
+
+      this.state.unitHealth[targetKey] = targetPool;
+
+      if (!silent && targetSlot) {
+        const strike = this.add
+          .image(this.battleCenterX, this.battleCenterY + 10, "sheet", this.uiFrames.arrow)
+          .setScale(2.2)
+          .setTint(0xf87171)
+          .setAngle(Phaser.Math.Between(-12, 12));
+        this.soldierZone.add(strike);
+
+        this.tweens.add({
+          targets: strike,
+          x: targetSlot.x + 42,
+          y: targetSlot.y + 22,
+          alpha: 0,
+          scale: 1.1,
+          duration: 220,
+          ease: "Cubic.easeOut",
+          onComplete: () => strike.destroy(),
+        });
+      }
+
+      if (deaths > 0) {
+        if (hadNecromancer && targetKey !== "skeleton") {
+          this.state.skeleton += deaths;
+          this.syncUnitHealthForAddedUnits("skeleton", deaths);
+        } else {
+          this.state.fallenUnits += deaths;
+        }
+        this.state.deathBountyBonus += deaths;
+        this.refreshArmy();
+
+        if (!silent) {
+          this.spawnFloatingText(258, 208, `${deaths} ${this.unitConfigs[targetKey].name} LOST`, 0xf87171);
+          this.spawnFloatingText(258, 244, `BOUNTY +${deaths}`, 0xfbbf24);
+          if (hadNecromancer && targetKey !== "skeleton") {
+            const necromancerSlot = this.soldierSlotsByKey.necromancer;
+            const skeletonSlot = this.soldierSlotsByKey.skeleton;
+
+            if (necromancerSlot && skeletonSlot) {
+              this.spawnUnitEffect(
+                this.getUnitAttackFrame("necromancer"),
+                necromancerSlot.x + 44,
+                necromancerSlot.y + 28,
+                0xa78bfa,
+                1.3,
+                {
+                  x: skeletonSlot.x + 42,
+                  y: skeletonSlot.y + 26,
+                  scale: 1.72,
+                }
+              );
+            }
+            this.spawnFloatingText(304, 314, `RAISED 1 SKELETON`, 0xe5e7eb);
+          }
+        }
+      } else if (!silent) {
+        this.spawnFloatingText(targetSlot ? targetSlot.x + 20 : 258, targetSlot ? targetSlot.y - 4 : 208, `-${this.formatNumber(reducedDamage)}`, 0xfca5a5);
+      }
+    }
+
+    performPriestHeal(options = {}) {
+      const { silent = false } = options;
+      const count = this.state.priest ?? 0;
+
+      if (count <= 0) {
+        return;
+      }
+
+      const healResult = this.applyHealing(getPriestHealAmount(this.state, count));
+
+      if (healResult.healed > 0 && !silent) {
+        this.spawnFloatingText(292, 278, `HEAL +${this.formatNumber(healResult.healed)}`, 0xfef08a);
+        const clericSlot = this.soldierSlotsByKey.priest;
+
+        healResult.targets.forEach(({ key, amount }) => {
+          const targetSlot = this.soldierSlotsByKey[key];
+
+          if (!clericSlot || !targetSlot) {
+            return;
+          }
+
+          this.spawnUnitEffect(
+            this.getUnitAttackFrame("priest"),
+            clericSlot.x + 44,
+            clericSlot.y + 28,
+            0xfef08a,
+            1.2,
+            {
+              x: targetSlot.x + 42,
+              y: targetSlot.y + 24,
+              scale: 1.55,
+            }
+          );
+          this.spawnFloatingText(targetSlot.x + 26, targetSlot.y + 8, `+${this.formatNumber(amount)}`, 0xfef08a);
+        });
+
+        this.playChipTone({
+          frequency: 480,
+          endFrequency: 620,
+          duration: 0.08,
+          volume: 0.03,
+          type: "triangle",
+        });
+      }
+    }
+
+    performNecromancerRaise(options = {}) {
+      const { silent = false } = options;
+      const count = this.state.necromancer ?? 0;
+      const raised = getNecromancerRaiseCount(this.state, count);
+
+      if (raised <= 0) {
+        return;
+      }
+
+      this.state.fallenUnits -= raised;
+      this.state.skeleton += raised;
+      this.syncUnitHealthForAddedUnits("skeleton", raised);
+      this.refreshArmy();
+
+      if (!silent) {
+        const necromancerSlot = this.soldierSlotsByKey.necromancer;
+        const skeletonSlot = this.soldierSlotsByKey.skeleton;
+
+        if (necromancerSlot && skeletonSlot) {
+          this.spawnUnitEffect(
+            this.getUnitAttackFrame("necromancer"),
+            necromancerSlot.x + 44,
+            necromancerSlot.y + 28,
+            0xa78bfa,
+            1.3,
+            {
+              x: skeletonSlot.x + 42,
+              y: skeletonSlot.y + 26,
+              scale: 1.72,
+            }
+          );
+        }
+
+        this.spawnFloatingText(304, 314, `RAISE ${raised} SKELETON`, 0xe5e7eb);
+      }
+    }
+
     refreshArmy() {
       this.soldierZone.removeAll(true);
       this.soldierSprites = [];
@@ -1959,12 +2090,17 @@
       const unitOrder = this.getUnitKeys();
       const total = this.getArmyTotal();
 
+      const radiusX = 404;
+      const radiusY = 282;
+
       unitOrder.forEach((unitKey, index) => {
         const config = this.unitConfigs[unitKey];
         const count = this.state[unitKey] ?? 0;
-        const col = index % 3;
-        const row = Math.floor(index / 3);
-        const slot = this.add.container(col * 194, row * 108);
+        const angle = (-Math.PI * 0.9) + (index / Math.max(1, unitOrder.length - 1)) * Math.PI * 1.8;
+        const slot = this.add.container(
+          this.battleCenterX + Math.cos(angle) * radiusX - 72,
+          this.battleCenterY + Math.sin(angle) * radiusY - 38
+        );
         const icon = this.add.image(0, 0, "sheet", config.frame).setOrigin(0, 0).setScale(3.2).setTint(config.tint).setAlpha(count > 0 ? 1 : 0.35);
         const name = new SpriteText(this, 56, 4, config.name, {
           scale: 0.9,
@@ -1975,9 +2111,31 @@
           tint: count > 0 ? config.tint : 0x64748b,
         });
         const hit = this.add.zone(0, 0, 170, 76).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 170, 76), Phaser.Geom.Rectangle.Contains);
+        const bars = this.add.container(16, 92);
+        const pool = this.getUnitHealthPool(unitKey);
+        const maxHealth = this.getUnitMaxHealth(unitKey);
+        const totalHealth = pool.reduce((sum, value) => sum + value, 0);
+        const totalMaxHealth = Math.max(1, pool.length * maxHealth);
+        const ratio = Phaser.Math.Clamp(totalHealth / totalMaxHealth, 0, 1);
+        const barWidth = 122;
+        const barHeight = 6;
         this.fitText(name, config.name, 92);
 
-        slot.add([icon, name, number, hit]);
+        bars.add(this.add.rectangle(0, 0, barWidth, barHeight, 0x1f2937, 1).setOrigin(0));
+        bars.add(this.add.rectangle(0, 0, Math.max(1, Math.floor(barWidth * ratio)), barHeight, config.tint, 1).setOrigin(0));
+
+        if (pool.length > 1) {
+          for (let tick = 1; tick < pool.length; tick += 1) {
+            const x = Math.floor((tick / pool.length) * barWidth);
+            bars.add(this.add.rectangle(x, 0, 1, barHeight, 0x0f172a, 0.9).setOrigin(0));
+          }
+        }
+
+        if (!pool.length) {
+          bars.add(this.add.rectangle(0, 0, barWidth, barHeight, 0x111827, 1).setOrigin(0));
+        }
+
+        slot.add([icon, name, number, bars, hit]);
         slot.unitKey = unitKey;
         slot.icon = icon;
         slot.homeX = slot.x;
@@ -1989,27 +2147,28 @@
         this.soldierSlotsByKey[unitKey] = slot;
       });
 
-      this.soldierCountLabel.setText(`ARMY ${total}`);
+      this.soldierCountLabel.setText(`ARMY ${total}  HP ${this.formatNumber(this.getArmyCurrentHealth())}/${this.formatNumber(this.getArmyMaxHealth())}`);
     }
 
     playUnitAnimation(slot, unitKey) {
       const baseX = slot.x + 18;
       const baseY = slot.y + 22;
       const attackFrame = this.getUnitAttackFrame(unitKey);
+      const shortArc = (tint, scale = 1.5, target = {}) => {
+        this.spawnUnitEffect(attackFrame, baseX + 38, baseY + 10, tint, scale, {
+          angle: target.angle ?? 0,
+          x: target.x ?? baseX + 68,
+          y: target.y ?? baseY - 8,
+          scale: target.scale ?? scale + 0.22,
+        });
+      };
 
       switch (unitKey) {
         case "militia":
-          this.spawnUnitEffect(attackFrame, baseX + 24, baseY + 8, 0xf8fafc, 1.55, {
-            angle: -36,
-            x: baseX + 64,
-            y: baseY - 24,
-          });
+          shortArc(0xf8fafc, 1.6, { angle: -28, x: baseX + 72, y: baseY - 12, scale: 1.85 });
           break;
         case "archer":
-          this.spawnUnitEffect(attackFrame, baseX + 18, baseY + 4, 0x93c5fd, 1.5, {
-            x: baseX + 90,
-            y: baseY - 6,
-          });
+          shortArc(0x93c5fd, 1.55, { x: baseX + 82, y: baseY + 2, scale: 1.8 });
           break;
         case "knight":
           this.tweens.add({
@@ -2019,9 +2178,7 @@
             yoyo: true,
             ease: "Quad.easeOut",
           });
-          this.spawnUnitEffect(attackFrame, baseX + 18, baseY + 12, 0xf8fafc, 1.35, {
-            scale: 1.7,
-          });
+          shortArc(0xf8fafc, 1.45, { angle: -16, x: baseX + 70, y: baseY + 2, scale: 1.76 });
           break;
         case "rogue":
           this.tweens.add({
@@ -2030,25 +2187,13 @@
             duration: 90,
             yoyo: true,
           });
-          this.spawnUnitEffect(attackFrame, baseX + 36, baseY - 6, 0xfca5a5, 1.35, {
-            angle: 24,
-            x: baseX + 64,
-            y: baseY - 20,
-          });
+          shortArc(0xfca5a5, 1.45, { angle: 18, x: baseX + 72, y: baseY - 10, scale: 1.72 });
           break;
         case "mage":
-          this.spawnUnitEffect(attackFrame, baseX + 30, baseY + 8, 0xc084fc, 1.35, {
-            x: baseX + 72,
-            y: baseY - 28,
-            scale: 1.75,
-          });
+          shortArc(0xc084fc, 1.5, { x: baseX + 74, y: baseY - 12, scale: 1.82 });
           break;
         case "priest":
-          this.spawnUnitEffect(attackFrame, baseX + 28, baseY + 8, 0xfef08a, 1.35, {
-            x: baseX + 68,
-            y: baseY - 30,
-            scale: 1.7,
-          });
+          shortArc(0xfef08a, 1.4, { x: baseX + 60, y: baseY - 18, scale: 1.72 });
           break;
         case "berserker":
           this.tweens.add({
@@ -2060,18 +2205,13 @@
             yoyo: true,
             ease: "Sine.easeOut",
           });
-          this.spawnUnitEffect(attackFrame, baseX + 44, baseY + 10, 0xfb7185, 1.15, {
-            x: baseX + 74,
-            y: baseY + 4,
-            scale: 1.45,
-          });
+          shortArc(0xfb7185, 1.32, { angle: -10, x: baseX + 78, y: baseY + 4, scale: 1.62 });
           break;
-        case "warlock":
-          this.spawnUnitEffect(attackFrame, baseX + 30, baseY + 10, 0xa78bfa, 1.3, {
-            x: baseX + 76,
-            y: baseY - 18,
-            scale: 1.85,
-          });
+        case "necromancer":
+          shortArc(0xa78bfa, 1.45, { x: baseX + 76, y: baseY - 8, scale: 1.88 });
+          break;
+        case "skeleton":
+          shortArc(0xe5e7eb, 1.2, { x: baseX + 64, y: baseY - 6, scale: 1.42 });
           break;
         case "paladin":
           this.tweens.add({
@@ -2081,12 +2221,7 @@
             yoyo: true,
             ease: "Sine.easeOut",
           });
-          this.spawnUnitEffect(attackFrame, baseX + 26, baseY + 4, 0x7dd3fc, 1.55, {
-            angle: -24,
-            x: baseX + 72,
-            y: baseY - 20,
-            scale: 1.9,
-          });
+          shortArc(0x7dd3fc, 1.65, { angle: -20, x: baseX + 76, y: baseY - 10, scale: 1.96 });
           break;
         default:
           break;
@@ -2119,31 +2254,29 @@
         mage: frame(29, 11),
         priest: frame(27, 11),
         berserker: frame(24, 11),
-        warlock: frame(34, 12),
+        necromancer: frame(34, 12),
+        skeleton: frame(32, 6),
         paladin: frame(34, 8),
       };
 
       return attackFrames[unitKey] ?? this.uiFrames.sword;
     }
 
-    createWeaponReward() {
-      const pool = [
-        { name: "IRON SWORD", icon: this.uiFrames.sword, tint: 0xe2e8f0, min: 4, max: 8 },
-        { name: "HUNTER BOW", icon: this.uiFrames.bow, tint: 0x93c5fd, min: 5, max: 9 },
-        { name: "MOON BLADE", icon: this.uiFrames.moonBlade, tint: 0xfbbf24, min: 7, max: 12 },
-        { name: "WAR AXE", icon: this.uiFrames.axe, tint: 0xf87171, min: 8, max: 13 },
-      ];
+    createWeaponReward(isBoss = false) {
+      return createItemReward({
+        wave: this.state.wave,
+        itemTiers: this.itemTiers,
+        uiFrames: this.uiFrames,
+        isBoss,
+      });
+    }
 
-      const base = Phaser.Utils.Array.GetRandom(pool);
-      const bonus = Phaser.Math.Between(base.min, base.max) + Math.floor(this.state.wave / 5);
+    getItemScore(item) {
+      return getItemScore(item);
+    }
 
-      return {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        name: base.name,
-        icon: base.icon,
-        tint: base.tint,
-        bonus,
-      };
+    getItemSellValue(item) {
+      return getItemSellValue(item);
     }
 
     beginArmoryDrag(index, slot, pointer) {
@@ -2186,16 +2319,15 @@
       this.armoryDrag = null;
     }
 
-    getEquippedWeaponBonus() {
-      return this.state.equippedWeapon?.bonus ?? 0;
-    }
-
     storeWeaponReward(weapon) {
-      this.state.inventory = [weapon, ...this.state.inventory].slice(0, 4);
-
-      if (!this.state.equippedWeapon || weapon.bonus > this.state.equippedWeapon.bonus) {
-        this.state.equippedWeapon = weapon;
-      }
+      const next = storeItemReward({
+        inventory: this.state.inventory,
+        equippedWeapon: this.state.equippedWeapon,
+        weapon,
+        inventorySize: INVENTORY_SIZE,
+      });
+      this.state.inventory = next.inventory;
+      this.state.equippedWeapon = next.equippedWeapon;
     }
 
     equipWeaponFromSlot(index) {
@@ -2218,7 +2350,7 @@
         return;
       }
 
-      const sellValue = Math.max(10, weapon.bonus * 12);
+      const sellValue = this.getItemSellValue(weapon);
       this.state.gold += sellValue;
       this.state.inventory.splice(index, 1);
 
@@ -2239,11 +2371,16 @@
       }
 
       const essence = this.state.essence + gain;
+      const totalEssence = (this.state.totalEssence ?? this.state.essence ?? 0) + gain;
       const resurrections = this.state.resurrections + 1;
 
       this.resetRunState({
         essence,
+        totalEssence,
         resurrections,
+        ascensionGoldLevel: this.state.ascensionGoldLevel,
+        ascensionRegenLevel: this.state.ascensionRegenLevel,
+        ascensionSpeedLevel: this.state.ascensionSpeedLevel,
       });
 
       this.saveStatusLabel.setText(`REBORN +${gain} ESSENCE`);
@@ -2257,12 +2394,44 @@
     }
 
     openLootModal(reward) {
-      this.pendingChestReward = reward;
-      this.lootModalOpen = true;
-      this.lootModal.setVisible(true);
+      if (!reward) {
+        return;
+      }
+
+      this.pendingChestReward = null;
+      this.lootModalOpen = false;
       this.lootIcon.setFrame(reward.weapon.icon).setTint(reward.weapon.tint);
-      this.fitText(this.lootNameText, reward.weapon.name, 420);
-      this.fitText(this.lootStatText, `POWER +${reward.weapon.bonus}  GOLD +${this.formatNumber(reward.bonusGold)}`, 500);
+      this.fitText(this.lootNameText, `${reward.weapon.tier.title} ${reward.weapon.name}`, 420);
+      this.fitText(
+        this.lootStatText,
+        `DMG +${this.formatNumber(reward.weapon.damageBonus)}  GOLD +${Math.round((reward.weapon.goldMultiplier - 1) * 100)}%  SPD +${Math.round((reward.weapon.speedMultiplier - 1) * 100)}%`,
+        500
+      );
+      this.lootModal.setVisible(true);
+      this.lootModal.setAlpha(1);
+
+      this.claimChestRewardDirect(reward);
+
+      this.spawnFloatingText(182, 706, `${reward.weapon.tier.title} DROP`, reward.weapon.tint);
+      this.spawnFloatingText(182, 742, reward.weapon.name, reward.weapon.tint);
+      this.spawnFloatingText(182, 778, `+$${this.formatNumber(reward.bonusGold)}`, 0xfacc15);
+
+      this.tweens.killTweensOf(this.lootModal);
+      this.tweens.add({
+        targets: this.lootModal,
+        alpha: 0,
+        y: -24,
+        duration: 1400,
+        ease: "Cubic.easeOut",
+        onStart: () => {
+          this.lootModal.y = 0;
+        },
+        onComplete: () => {
+          this.lootModal.setVisible(false);
+          this.lootModal.setAlpha(1);
+          this.lootModal.y = 0;
+        },
+      });
     }
 
     claimChestReward() {
@@ -2291,92 +2460,83 @@
     }
 
     getUnitCost(key) {
-      const config = this.unitConfigs[key];
-      const priceCount = this.getUnitPriceCount(key);
-      return Math.floor(config.baseCost * Math.pow(config.growth, priceCount));
+      return getUnitCost(this.state, key, this.unitConfigs);
     }
 
     getWeaponCost() {
-      return Math.floor(45 * Math.pow(1.72, this.getUpgradePriceLevel("weapon")));
+      return getWeaponCost(this.state);
     }
 
     getDrumCost() {
-      return Math.floor(80 * Math.pow(1.82, this.getUpgradePriceLevel("drum")));
+      return getDrumCost(this.state);
     }
 
     getContractCost() {
-      return Math.floor(120 * Math.pow(1.92, this.getUpgradePriceLevel("contract")));
+      return getContractCost(this.state);
     }
 
     getBannerCost() {
-      return Math.floor(95 * Math.pow(1.82, this.getUpgradePriceLevel("banner")));
+      return getBannerCost(this.state);
+    }
+
+    getHealthCost() {
+      return getHealthCost(this.state);
+    }
+
+    getShieldCost() {
+      return getShieldCost(this.state);
     }
 
     getResurrectionGain() {
-      const waveLevel = Math.max(0, this.state.bestWave - 1);
-      return Math.floor(waveLevel / 5);
+      return getResurrectionGain(this.state);
     }
 
     getPermanentDamageMultiplier() {
-      return 1 + this.state.essence * 0.1;
+      return getPermanentDamageMultiplier(this.state);
+    }
+
+    getAscensionGoldCost() {
+      return getAscensionGoldCost(this.state);
+    }
+
+    getAscensionRegenCost() {
+      return getAscensionRegenCost(this.state);
+    }
+
+    getAscensionSpeedCost() {
+      return getAscensionSpeedCost(this.state);
+    }
+
+    getPermanentGoldMultiplier() {
+      return getPermanentGoldMultiplier(this.state);
+    }
+
+    getPermanentRegenPerSecond() {
+      return getPermanentRegenPerSecond(this.state);
+    }
+
+    getPermanentAttackSpeedMultiplier() {
+      return getPermanentAttackSpeedMultiplier(this.state);
     }
 
     getUnitKeys() {
-      return ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock", "paladin"];
+      return UNIT_KEYS;
     }
 
     getArmyTotal() {
-      return this.getUnitKeys().reduce((sum, key) => sum + (this.state[key] ?? 0), 0);
+      return getArmyTotal(this.state, UNIT_KEYS);
     }
 
     getUnitAttackInterval(key) {
-      const config = this.unitConfigs[key];
-      return Math.max(0.18, config.attackSpeed * Math.pow(0.9, this.state.drumLevel));
+      return getUnitAttackInterval(this.state, key, this.unitConfigs);
     }
 
     getUnitDamage(key) {
-      const count = this.state[key] ?? 0;
-
-      if (count <= 0) {
-        return 0;
-      }
-
-      const config = this.unitConfigs[key];
-      const weaponShare = this.state.weaponLevel * 0.8 + this.getEquippedWeaponBonus() / Math.max(1, this.getArmyTotal());
-      let perUnitDamage = config.power + weaponShare;
-
-      if (key === "militia") {
-        perUnitDamage += this.state.bannerLevel;
-      } else if (key === "knight") {
-        perUnitDamage += this.state.weaponLevel;
-      } else if (key === "rogue") {
-        perUnitDamage += this.state.drumLevel * 0.8;
-      } else if (key === "mage") {
-        perUnitDamage += this.state.weaponLevel * 1.3;
-      } else if (key === "priest") {
-        perUnitDamage += this.state.bannerLevel * 0.8 + this.state.contractLevel * 0.6;
-      } else if (key === "berserker") {
-        perUnitDamage += this.state.wave * 0.22;
-      } else if (key === "warlock") {
-        perUnitDamage += this.state.crystals * 1.6;
-      } else if (key === "paladin") {
-        perUnitDamage += this.state.bannerLevel + this.state.weaponLevel * 1.2;
-      }
-
-      const bossBonus = this.state.monster?.isBoss ? 1.08 : 1;
-      return Math.max(1, Math.floor(count * perUnitDamage * bossBonus * this.getPermanentDamageMultiplier()));
+      return getUnitDamage(this.state, key, this.unitConfigs, UNIT_KEYS);
     }
 
     getDps() {
-      return this.getUnitKeys().reduce((sum, key) => {
-        const count = this.state[key] ?? 0;
-
-        if (count <= 0) {
-          return sum;
-        }
-
-        return sum + this.getUnitDamage(key) / this.getUnitAttackInterval(key);
-      }, 0);
+      return getDps(this.state, this.unitConfigs, UNIT_KEYS);
     }
 
     resetUnitAttackTimers() {
@@ -2384,34 +2544,15 @@
       this.getUnitKeys().forEach((key) => {
         this.unitAttackTimers[key] = this.getUnitAttackInterval(key);
       });
+      this.enemyAttackTimer = this.state.monster?.attackInterval ?? 0;
     }
 
     getGoldPerKill(multiplier = 1) {
-      const base = 8 + this.state.wave * 3;
-      const contract = 1 + this.state.contractLevel * 0.22;
-      return Math.floor(base * contract * multiplier);
+      return getGoldPerKill(this.state, multiplier);
     }
 
     getMonsterDefinition(wave) {
-      const isBoss = wave % 10 === 0;
-      const family = this.monsterFamilies[Math.floor((wave - 1) / 3) % this.monsterFamilies.length];
-      const index = (wave - 1) % family.frames.length;
-      const name = isBoss
-        ? `${family.title} BOSS`
-        : family.names[(wave - 1) % family.names.length];
-      const baseHealth = Math.floor(36 * Math.pow(1.21, wave - 1));
-      const bossMultiplier = isBoss ? 6.5 : 1;
-
-      return {
-        name,
-        family: family.title,
-        frame: family.frames[index],
-        tint: family.tint,
-        scale: isBoss ? family.scale + 1.3 : family.scale,
-        health: Math.floor(baseHealth * bossMultiplier),
-        reward: this.getGoldPerKill(isBoss ? 5 : 1),
-        isBoss,
-      };
+      return getMonsterDefinition(this.state, wave, this.monsterFamilies);
     }
 
     spawnMonster() {
@@ -2421,6 +2562,7 @@
         ...monster,
         maxHealth: monster.health,
       };
+      this.enemyAttackTimer = monster.attackInterval;
 
       this.monsterSprite
         .setFrame(monster.frame)
@@ -2449,7 +2591,7 @@
       }
 
       const ratio = Phaser.Math.Clamp(monster.health / monster.maxHealth, 0, 1);
-      this.hpBarFill.width = 424 * ratio;
+      this.hpBarFill.width = 274 * ratio;
       this.hpBarFill.fillColor = monster.isBoss ? 0xf59e0b : 0xef4444;
     }
 
@@ -2476,8 +2618,8 @@
 
         this.tweens.add({
           targets: this.monsterSprite,
-          x: 920,
-          y: 568,
+          x: this.battleCenterX + 24,
+          y: this.battleCenterY - 10,
           duration: 80,
           yoyo: true,
           ease: "Quad.easeOut",
@@ -2500,7 +2642,12 @@
       this.playAttackSound(key, isBoss);
 
       const slash = this.add
-        .image(850 + Phaser.Math.Between(-60, 40), 540 + Phaser.Math.Between(-50, 40), "sheet", attackFrame)
+        .image(
+          this.battleCenterX + Phaser.Math.Between(-54, 54),
+          this.battleCenterY + Phaser.Math.Between(-42, 42),
+          "sheet",
+          attackFrame
+        )
         .setScale(isBoss ? 5.2 : 4.4)
         .setTint(isBoss ? 0xfbbf24 : 0xf8fafc)
         .setAngle(Phaser.Math.Between(-30, 30));
@@ -2545,8 +2692,13 @@
 
       if (isBoss) {
         chestReward = {
-          weapon: this.createWeaponReward(),
-          bonusGold: Math.floor(reward * 0.5),
+          weapon: this.createWeaponReward(true),
+          bonusGold: Math.floor(reward * 1.2),
+        };
+      } else if (this.state.wave % 4 === 0) {
+        chestReward = {
+          weapon: this.createWeaponReward(false),
+          bonusGold: Math.floor(reward * 0.35),
         };
       }
 
@@ -2568,11 +2720,11 @@
         }
         this.spawnMonster();
       } else {
+        if (chestReward) {
+          this.openLootModal(chestReward);
+        }
         this.pendingSpawn = this.time.delayedCall(500, () => {
           this.spawnMonster();
-          if (chestReward) {
-            this.openLootModal(chestReward);
-          }
           this.refreshUi(true);
         });
       }
@@ -2640,15 +2792,25 @@
         this.state.mage,
         this.state.priest,
         this.state.berserker,
-        this.state.warlock,
+        this.state.necromancer,
         this.state.paladin,
+        this.state.skeleton,
         this.state.weaponLevel,
         this.state.drumLevel,
         this.state.contractLevel,
         this.state.bannerLevel,
+        this.state.healthLevel,
+        this.state.shieldLevel,
         this.state.essence,
+        this.state.totalEssence,
         this.state.resurrections,
+        this.state.ascensionGoldLevel,
+        this.state.ascensionRegenLevel,
+        this.state.ascensionSpeedLevel,
+        this.state.fallenUnits,
+        this.state.deathBountyBonus,
         this.state.monster?.health ?? 0,
+        this.getArmyCurrentHealth(),
       ].join("|");
 
       if (!force && snapshot === this.lastUiSnapshot) {
@@ -2664,7 +2826,7 @@
       this.fitText(this.essenceLabel, `ESSENCE ${this.formatNumber(this.state.essence)}`, 120);
 
       this.shopButtons.forEach((button) => {
-        const isUnit = ["militia", "archer", "knight", "rogue", "mage", "priest", "berserker", "warlock", "paladin"].includes(button.spec.key);
+        const isUnit = BUYABLE_UNIT_KEYS.includes(button.spec.key);
         const levelValue = isUnit
           ? (this.state[button.spec.key] ?? 0)
           : button.spec.key === "blade"
@@ -2673,7 +2835,19 @@
               ? this.state.drumLevel
               : button.spec.key === "contract"
                 ? this.state.contractLevel
-                : this.state.bannerLevel;
+                : button.spec.key === "banner"
+                ? this.state.bannerLevel
+                : button.spec.key === "health"
+                  ? this.state.healthLevel
+                  : button.spec.key === "shield"
+                    ? this.state.shieldLevel
+                    : button.spec.key === "ascensionGold"
+                      ? this.state.ascensionGoldLevel
+                      : button.spec.key === "ascensionRegen"
+                        ? this.state.ascensionRegenLevel
+                        : button.spec.key === "ascensionSpeed"
+                          ? this.state.ascensionSpeedLevel
+                          : 0;
 
         const levelLabel = isUnit ? "COUNT" : "LVL";
         const descWidth = button.compact ? button.widthValue - 70 : button.widthValue - 100;
@@ -2684,14 +2858,18 @@
           button.levelText,
           button.spec.key === "resurrection"
             ? `GAIN ${this.formatNumber(this.getResurrectionGain())}`
-            : `${levelLabel} ${this.formatNumber(levelValue)}`,
+            : button.spec.key.startsWith("ascension")
+              ? `RANK ${this.formatNumber(levelValue)}`
+              : `${levelLabel} ${this.formatNumber(levelValue)}`,
           levelWidth
         );
         this.fitText(
           button.priceText,
           button.spec.key === "resurrection"
             ? `BONUS ${Math.floor((this.getPermanentDamageMultiplier() - 1) * 100)}%`
-            : `$${this.formatNumber(button.cost())}`,
+            : button.spec.key.startsWith("ascension")
+              ? `${this.formatNumber(button.cost())} ESS`
+              : `$${this.formatNumber(button.cost())}`,
           priceWidth
         );
         this.syncButtonState(button);
@@ -2730,16 +2908,30 @@
         }
 
         slot.icon.setFrame(weapon.icon).setTint(weapon.tint);
-        this.fitText(slot.label, `POWER +${weapon.bonus}`, 348);
+        const status = this.state.equippedWeapon?.id === weapon.id ? "EQUIPPED" : weapon.tier.title;
+        this.fitText(
+          slot.label,
+          `${status} ${weapon.name} D+${this.formatNumber(weapon.damageBonus)} G+${Math.round((weapon.goldMultiplier - 1) * 100)}%`,
+          348
+        );
         slot.bg.setStrokeStyle(2, this.state.equippedWeapon?.id === weapon.id ? weapon.tint : 0x475569, 0.9);
       });
+
+      const equipped = this.state.equippedWeapon;
+      this.fitText(
+        this.armoryStatusLabel,
+        equipped
+          ? `EQUIPPED ${equipped.tier.title} ${equipped.name} D+${this.formatNumber(equipped.damageBonus)}`
+          : "EQUIPPED NONE",
+        398
+      );
     }
 
     formatNumber(value) {
       const numeric = Number(value);
 
       if (numeric < 1000) {
-        return `${Math.floor(numeric)}`;
+        return numeric >= 100 ? `${numeric.toFixed(0)}` : `${numeric.toFixed(numeric >= 10 ? 1 : 2).replace(/\.?0+$/, "")}`;
       }
 
       if (numeric < 1000000) {
@@ -2754,39 +2946,10 @@
     }
 
     saveGame() {
-      const payload = {
-        gold: this.state.gold,
-        crystals: this.state.crystals,
-        kills: this.state.kills,
-        wave: this.state.wave,
-        bestWave: this.state.bestWave,
-        militia: this.state.militia,
-        archer: this.state.archer,
-        knight: this.state.knight,
-        rogue: this.state.rogue,
-        mage: this.state.mage,
-        priest: this.state.priest,
-        berserker: this.state.berserker,
-        warlock: this.state.warlock,
-        paladin: this.state.paladin,
-        weaponLevel: this.state.weaponLevel,
-        drumLevel: this.state.drumLevel,
-        contractLevel: this.state.contractLevel,
-        bannerLevel: this.state.bannerLevel,
-        essence: this.state.essence,
-        resurrections: this.state.resurrections,
-        soundVolume: this.state.soundVolume,
-        musicVolume: this.state.musicVolume,
-        consumedReincarnationNonces: this.state.consumedReincarnationNonces,
-        unitPriceCounts: this.state.unitPriceCounts,
-        upgradePriceLevels: this.state.upgradePriceLevels,
-        inventory: this.state.inventory,
-        equippedWeapon: this.state.equippedWeapon,
-        savedAt: Date.now(),
-      };
+      const payload = buildSavePayload(this.state);
 
       try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        saveStoredGame(SAVE_KEY, payload);
         this.lastSaveTime = payload.savedAt;
       } catch (_) {
         if (this.saveStatusLabel) {
@@ -2797,23 +2960,7 @@
     }
 
     loadGame() {
-      try {
-        const raw = localStorage.getItem(SAVE_KEY);
-
-        if (!raw) {
-          return null;
-        }
-
-        const parsed = JSON.parse(raw);
-
-        if (parsed && typeof parsed === "object" && typeof parsed.soldiers === "number" && typeof parsed.militia !== "number") {
-          parsed.militia = parsed.soldiers;
-        }
-
-        return parsed && typeof parsed === "object" ? parsed : null;
-      } catch (_) {
-        return null;
-      }
+      return loadStoredGame(SAVE_KEY);
     }
 
     resetRunState(overrides = {}) {
@@ -2822,8 +2969,9 @@
         ...overrides,
         monster: null,
       };
-      this.state.unitPriceCounts = overrides.unitPriceCounts ?? this.deriveUnitPriceCounts(this.state);
-      this.state.upgradePriceLevels = overrides.upgradePriceLevels ?? this.deriveUpgradePriceLevels(this.state);
+      this.state.totalEssence ??= this.state.essence ?? 0;
+      this.passiveRegenBuffer = 0;
+      this.initializeUnitHealthPools();
 
       this.lastUiSnapshot = "";
       this.lastSimulationTime = Date.now();
@@ -2875,7 +3023,7 @@
         }
       }
 
-      if (this.lootModalOpen || this.settingsModalOpen) {
+      if (this.settingsModalOpen) {
         this.updateTooltipPosition(pointer);
         return;
       }
@@ -2900,4 +3048,3 @@
     },
     scene: [IdleLegionScene],
   });
-})();
