@@ -4,14 +4,14 @@ import { frame } from "../data.js";
 export function createInventoryPanel(scene) {
   const SpriteText = scene.SpriteTextClass;
   scene.inventoryPanel = scene.add.container(20, 2340);
-  const panelBg = scene.add.rectangle(0, 0, 430, 418, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
+  const panelBg = scene.add.rectangle(0, 0, 430, 418, 0x040404, 1).setOrigin(0).setStrokeStyle(2, 0x475569, 0.9);
   const title = new SpriteText(scene, 16, 10, "ARMORY", {
     scale: 1,
     tint: 0xf8fafc,
   });
   const hint = new SpriteText(scene, 16, 28, "CLICK TO EQUIP OR DRAG TO SELL", {
     scale: 1,
-    tint: 0x94a3b8,
+    tint: 0xcbd5e1,
   });
   scene.armoryStatusLabel = new SpriteText(scene, 16, 52, "EQUIPPED NONE", {
     scale: 1,
@@ -44,7 +44,7 @@ export function createInventoryPanel(scene) {
     const x = 14;
     const y = 154 + index * 42;
     const slot = scene.add.container(x, y);
-    const bg = scene.add.rectangle(0, 0, 402, 36, 0x050505, 1).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.8);
+    const bg = scene.add.rectangle(0, 0, 402, 36, 0x030303, 1).setOrigin(0).setStrokeStyle(2, 0x334155, 0.9);
     const icon = scene.add.image(8, 9, "sheet", scene.uiFrames.blade).setOrigin(0).setScale(1.25).setTint(0x64748b);
     const label = new SpriteText(scene, 34, 6, "EMPTY", {
       scale: 1,
@@ -99,7 +99,7 @@ export function createLootModal(scene) {
   });
   scene.lootChestHint = new SpriteText(scene, 112, 846, "AUTO STORED IN ARMORY", {
     scale: 1,
-    tint: 0x94a3b8,
+    tint: 0xcbd5e1,
   });
   scene.lootIcon = scene.add.image(56, 770, "sheet", scene.uiFrames.blade).setOrigin(0).setScale(2.2).setTint(0xfbbf24);
 
@@ -109,7 +109,7 @@ export function createLootModal(scene) {
 export function createConfigButton(scene, x, y, width, labelText, tint, onClick, tooltipTitle) {
   const SpriteText = scene.SpriteTextClass;
   const button = scene.add.container(x, y);
-  const bg = scene.add.rectangle(0, 0, width, 44, 0x090909, 1).setOrigin(0).setStrokeStyle(2, tint, 0.82);
+  const bg = scene.add.rectangle(0, 0, width, 44, 0x040404, 1).setOrigin(0).setStrokeStyle(2, tint, 0.92);
   const label = new SpriteText(scene, 12, 12, labelText, {
     scale: 1,
     tint,
@@ -118,8 +118,8 @@ export function createConfigButton(scene, x, y, width, labelText, tint, onClick,
   const hit = scene.add.zone(0, 0, width, 44).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, width, 44), Phaser.Geom.Rectangle.Contains);
   button.add([bg, label, hit]);
   button.setSize(width, 44);
-  hit.on("pointerover", () => bg.setFillStyle(0x121212, 1));
-  hit.on("pointerout", () => bg.setFillStyle(0x090909, 1));
+  hit.on("pointerover", () => bg.setFillStyle(0x111111, 1));
+  hit.on("pointerout", () => bg.setFillStyle(0x040404, 1));
   hit.on("pointerdown", () => {
     scene.playUiClickSound();
     onClick();
@@ -144,14 +144,14 @@ export function createSettingsModal(scene) {
   scene.settingsModal.setVisible(false);
 
   const shade = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.72).setOrigin(0).setInteractive();
-  const panel = scene.add.rectangle(470, 198, 700, 380, 0x020202, 0.985).setOrigin(0).setStrokeStyle(2, 0x475569, 0.88);
+  const panel = scene.add.rectangle(470, 198, 700, 380, 0x010101, 0.99).setOrigin(0).setStrokeStyle(2, 0x64748b, 0.92);
   const title = new SpriteText(scene, 534, 236, "CONFIG", {
     scale: 2,
     tint: 0xf8fafc,
   });
   const hint = new SpriteText(scene, 534, 280, "AUDIO AND SAVE OPTIONS", {
     scale: 1,
-    tint: 0x94a3b8,
+    tint: 0xcbd5e1,
   });
 
   const sfxLabel = new SpriteText(scene, 534, 336, "SOUND", {

@@ -158,6 +158,11 @@ import {
       this.scaleFactor = options.scale ?? 2;
       this.glyphSpacing = options.spacing ?? 1;
       this.tintColor = options.tint ?? 0xf8fafc;
+      this.shadowTint = options.shadowTint ?? 0x020617;
+      this.shadowAlpha = options.shadowAlpha ?? 0.9;
+      this.shadowOffsetX = options.shadowOffsetX ?? Math.max(1, Math.round(this.scaleFactor * 0.9));
+      this.shadowOffsetY = options.shadowOffsetY ?? Math.max(1, Math.round(this.scaleFactor * 0.9));
+      this.useShadow = options.shadow ?? true;
       this.align = options.align ?? "left";
       this.text = "";
       scene.add.existing(this);
@@ -166,7 +171,14 @@ import {
 
     setTintColor(tintColor) {
       this.tintColor = tintColor;
-      this.iterate((child) => child.setTint(this.tintColor));
+      this.iterate((child) => {
+        if (child.__spriteTextShadow) {
+          child.setTint(this.shadowTint);
+          child.setAlpha(this.shadowAlpha);
+        } else {
+          child.setTint(this.tintColor);
+        }
+      });
       return this;
     }
 
@@ -201,6 +213,18 @@ import {
           }
 
           const glyphFrame = FONT_FRAMES[char] ?? FONT_FRAMES["?"];
+          if (this.useShadow) {
+            const shadowGlyph = this.scene.add
+              .image(cursorX + this.shadowOffsetX, lineIndex * TILE_SIZE * this.scaleFactor + this.shadowOffsetY, "sheet", glyphFrame)
+              .setOrigin(0, 0)
+              .setScale(this.scaleFactor)
+              .setTint(this.shadowTint)
+              .setAlpha(this.shadowAlpha);
+
+            shadowGlyph.__spriteTextShadow = true;
+            this.add(shadowGlyph);
+          }
+
           const glyph = this.scene.add
             .image(cursorX, lineIndex * TILE_SIZE * this.scaleFactor, "sheet", glyphFrame)
             .setOrigin(0, 0)

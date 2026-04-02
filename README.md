@@ -1,6 +1,12 @@
 # Agenra
 
-Simple Phaser browser idle game built around `monochrome_packed.png`.
+Agenra is a static website with a built-in Phaser browser game, built around `monochrome_packed.png`.
+
+## Brand assets
+
+- Token icon SVG: `assets/age-token-icon.svg`
+- Token icon PNG: `assets/age-token-icon.png`
+- Launch copy: `docs/age-launch-copy.md`
 
 ## Run
 
@@ -11,6 +17,20 @@ python3 -m http.server 8000
 ```
 
 Then open `http://localhost:8000`.
+
+## Deploy
+
+This repo is ready to ship as a static site.
+
+### GitHub Pages
+
+1. Push the repo to GitHub.
+2. Open `Settings -> Pages`.
+3. Set `Source` to `Deploy from a branch`.
+4. Select `main` and the `/ (root)` folder.
+5. Save and wait for the Pages URL to build.
+
+`.nojekyll` is included so GitHub Pages serves the site as plain static files.
 
 ## Current loop
 
@@ -33,4 +53,4 @@ Then open `http://localhost:8000`.
 
 - The HUD labels use the letter and number tiles from the sprite sheet as the in-game font.
 - The browser frame and in-game background are now black to match the sprite sheet.
-- The current version is a pure browser game. Web3 hooks can be layered on later without changing the core combat loop.
+- The current version is a pure static website and browser game with no contract or Foundry dependency in the repo.
