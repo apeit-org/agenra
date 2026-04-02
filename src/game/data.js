@@ -53,15 +53,15 @@ export function createDefaultState() {
 
 export function createUnitConfigs() {
   return {
-    militia: { name: "MILITIA", frame: frame(26, 0), tint: 0x86efac, baseCost: 1, growth: 1.3, power: 1.2, attackSpeed: 0.0005, hp: 30, role: "fighter" },
-    archer: { name: "ARCHER", frame: frame(28, 1), tint: 0x93c5fd, baseCost: 1, growth: 1.32, power: 1.5, attackSpeed: 0.00045, hp: 24, role: "fighter" },
-    knight: { name: "KNIGHT", frame: frame(28, 0), tint: 0xf8fafc, baseCost: 2, growth: 1.34, power: 2.7, attackSpeed: 0.00065, hp: 48, role: "fighter" },
-    rogue: { name: "ROGUE", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 3, growth: 1.35, power: 2.1, attackSpeed: 0.0003, hp: 22, role: "fighter" },
-    mage: { name: "MAGE", frame: frame(30, 1), tint: 0xc084fc, baseCost: 5, growth: 1.36, power: 3.6, attackSpeed: 0.0006, hp: 26, role: "fighter" },
+    militia: { name: "MILITIA", frame: frame(26, 0), tint: 0x86efac, baseCost: 1, growth: 1.3, power: 1.2, attackSpeed: 0.5, hp: 30, role: "fighter" },
+    archer: { name: "ARCHER", frame: frame(28, 1), tint: 0x93c5fd, baseCost: 1, growth: 1.32, power: 1.5, attackSpeed: 0.45, hp: 24, role: "fighter" },
+    knight: { name: "KNIGHT", frame: frame(28, 0), tint: 0xf8fafc, baseCost: 2, growth: 1.34, power: 2.7, attackSpeed: 0.65, hp: 48, role: "fighter" },
+    rogue: { name: "ROGUE", frame: frame(30, 2), tint: 0xfca5a5, baseCost: 3, growth: 1.35, power: 2.1, attackSpeed: 0.3, hp: 22, role: "fighter" },
+    mage: { name: "MAGE", frame: frame(30, 1), tint: 0xc084fc, baseCost: 5, growth: 1.36, power: 3.6, attackSpeed: 0.6, hp: 26, role: "fighter" },
     priest: { name: "CLERIC", frame: frame(31, 1), tint: 0xfef08a, baseCost: 7, growth: 1.37, power: 0, attackSpeed: 0.9, hp: 28, role: "healer" },
-    berserker: { name: "BERSERKER", frame: frame(25, 9), tint: 0xfb7185, baseCost: 10, growth: 1.38, power: 6.6, attackSpeed: 0.00037, hp: 42, role: "fighter" },
+    berserker: { name: "BERSERKER", frame: frame(25, 9), tint: 0xfb7185, baseCost: 10, growth: 1.38, power: 6.6, attackSpeed: 0.37, hp: 42, role: "fighter" },
     necromancer: { name: "NECROMANCER", frame: frame(24, 6), tint: 0xa78bfa, baseCost: 14, growth: 1.39, power: 0, attackSpeed: 1.1, hp: 24, role: "summoner" },
-    paladin: { name: "PALADIN", frame: frame(31, 0), tint: 0x7dd3fc, baseCost: 18, growth: 1.4, power: 10.8, attackSpeed: 0.00044, hp: 56, role: "fighter" },
+    paladin: { name: "PALADIN", frame: frame(31, 0), tint: 0x7dd3fc, baseCost: 18, growth: 1.4, power: 10.8, attackSpeed: 0.44, hp: 56, role: "fighter" },
     skeleton: { name: "SKELETON", frame: frame(29, 6), tint: 0xe5e7eb, baseCost: 0, growth: 1, power: 0.35, attackSpeed: 0.22, hp: 10, role: "fighter" },
   };
 }

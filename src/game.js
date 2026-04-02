@@ -236,6 +236,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
         monster: null,
       };
       this.state.totalEssence ??= this.state.essence ?? 0;
+      this.state.essence = Math.max(this.state.essence ?? 0, this.state.totalEssence - this.getAscensionSpentEssenceFromState(this.state));
       this.state.unitHealth = savedState?.unitHealth ?? {};
       this.unitFrames = {
         soldiers: [
@@ -713,6 +714,11 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
     }
 
     createCursor() {
+      if (document.body.dataset.siteCursor === "enabled") {
+        this.input.setDefaultCursor("none");
+        return;
+      }
+
       this.input.setDefaultCursor("none");
       const cursorFrame = this.uiFrames.blade;
       this.cursorSprite = this.add.image(0, 0, "sheet", cursorFrame).setOrigin(0.12, 0.1).setAngle(-22).setScale(2.7).setTint(0xf8fafc).setDepth(2000);
@@ -989,6 +995,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
           lines: [
             "Permanent gold gain bought with essence.",
             `LEVEL ${this.state.ascensionGoldLevel}  COST ${this.formatNumber(this.getAscensionGoldCost())} ESSENCE`,
+            `AVAILABLE ${this.formatNumber(this.state.essence ?? 0)} ESSENCE`,
             `CURRENT BONUS +${Math.round((this.getPermanentGoldMultiplier() - 1) * 100)}% GOLD`,
           ],
         },
@@ -997,6 +1004,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
           lines: [
             "Permanent life regeneration for the whole army.",
             `LEVEL ${this.state.ascensionRegenLevel}  COST ${this.formatNumber(this.getAscensionRegenCost())} ESSENCE`,
+            `AVAILABLE ${this.formatNumber(this.state.essence ?? 0)} ESSENCE`,
             `CURRENT REGEN ${this.formatNumber(this.getPermanentRegenPerSecond())} HP/S`,
           ],
         },
@@ -1005,6 +1013,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
           lines: [
             "Permanent attack speed for all units.",
             `LEVEL ${this.state.ascensionSpeedLevel}  COST ${this.formatNumber(this.getAscensionSpeedCost())} ESSENCE`,
+            `AVAILABLE ${this.formatNumber(this.state.essence ?? 0)} ESSENCE`,
             `CURRENT BONUS +${Math.round((this.getPermanentAttackSpeedMultiplier() - 1) * 100)}% SPEED`,
           ],
         },
@@ -1409,7 +1418,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
 
       this.shopViewportTop = 182;
       this.shopViewportHeight = 678;
-      this.shopContentHeight = 3020;
+      this.shopContentHeight = 3120;
       this.shopContent = this.add.container(0, this.shopViewportTop);
       this.shopRoot.add(this.shopContent);
 
@@ -1533,7 +1542,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
     }
 
     createInventoryPanel() {
-      this.inventoryPanel = this.add.container(20, 2380);
+      this.inventoryPanel = this.add.container(20, 2340);
       const panelBg = this.add.rectangle(0, 0, 430, 418, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
       const title = new SpriteText(this, 16, 10, "ARMORY", {
         scale: 1,
@@ -1902,8 +1911,12 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
       const result = this.applyHealing(healAmount);
 
       if (!silent && result.healed > 0) {
-        this.spawnFloatingText(292, 314, `REGEN +${this.formatNumber(result.healed)}`, 0x86efac);
+        this.spawnBattleNotice(0, 0, `REGEN +${this.formatNumber(result.healed)}`, 0x86efac);
       }
+    }
+
+    spawnBattleNotice(offsetX, offsetY, text, tint) {
+      this.spawnFloatingText(this.battleCenterX - 78 + offsetX, this.battleCenterY - 188 + offsetY, text, tint);
     }
 
     applyEnemyAttack(damage, options = {}) {
@@ -1970,8 +1983,8 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
         this.refreshArmy();
 
         if (!silent) {
-          this.spawnFloatingText(258, 208, `${deaths} ${this.unitConfigs[targetKey].name} LOST`, 0xf87171);
-          this.spawnFloatingText(258, 244, `BOUNTY +${deaths}`, 0xfbbf24);
+          this.spawnBattleNotice(-44, -24, `${deaths} ${this.unitConfigs[targetKey].name} LOST`, 0xf87171);
+          this.spawnBattleNotice(-18, 10, `BOUNTY +${deaths}`, 0xfbbf24);
           if (hadNecromancer && targetKey !== "skeleton") {
             const necromancerSlot = this.soldierSlotsByKey.necromancer;
             const skeletonSlot = this.soldierSlotsByKey.skeleton;
@@ -1990,7 +2003,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
                 }
               );
             }
-            this.spawnFloatingText(304, 314, `RAISED 1 SKELETON`, 0xe5e7eb);
+            this.spawnBattleNotice(26, 42, "RAISED 1 SKELETON", 0xe5e7eb);
           }
         }
       } else if (!silent) {
@@ -2009,7 +2022,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
       const healResult = this.applyHealing(getPriestHealAmount(this.state, count));
 
       if (healResult.healed > 0 && !silent) {
-        this.spawnFloatingText(292, 278, `HEAL +${this.formatNumber(healResult.healed)}`, 0xfef08a);
+        this.spawnBattleNotice(0, -40, `HEAL +${this.formatNumber(healResult.healed)}`, 0xfef08a);
         const clericSlot = this.soldierSlotsByKey.priest;
 
         healResult.targets.forEach(({ key, amount }) => {
@@ -2077,7 +2090,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
           );
         }
 
-        this.spawnFloatingText(304, 314, `RAISE ${raised} SKELETON`, 0xe5e7eb);
+        this.spawnBattleNotice(24, 42, `RAISE ${raised} SKELETON`, 0xe5e7eb);
       }
     }
 
@@ -2495,6 +2508,17 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
       return getPermanentDamageMultiplier(this.state);
     }
 
+    getAscensionSpentEssenceFromState(state) {
+      const goldLevels = state.ascensionGoldLevel ?? 0;
+      const regenLevels = state.ascensionRegenLevel ?? 0;
+      const speedLevels = state.ascensionSpeedLevel ?? 0;
+      return goldLevels * goldLevels + regenLevels * regenLevels + speedLevels * speedLevels;
+    }
+
+    getAscensionSpentEssence() {
+      return this.getAscensionSpentEssenceFromState(this.state);
+    }
+
     getAscensionGoldCost() {
       return getAscensionGoldCost(this.state);
     }
@@ -2823,7 +2847,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
       this.fitText(this.killLabel, `KILLS ${this.formatNumber(this.state.kills)}`, 120);
       this.fitText(this.incomeLabel, `BOUNTY ${this.formatNumber(this.getGoldPerKill())}`, 120);
       this.fitText(this.crystalLabel, `CRYSTAL ${this.formatNumber(this.state.crystals)}`, 120);
-      this.fitText(this.essenceLabel, `ESSENCE ${this.formatNumber(this.state.essence)}`, 120);
+      this.fitText(this.essenceLabel, `ESSENCE ${this.formatNumber(this.state.essence ?? 0)}`, 120);
 
       this.shopButtons.forEach((button) => {
         const isUnit = BUYABLE_UNIT_KEYS.includes(button.spec.key);

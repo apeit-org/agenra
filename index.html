@@ -3,13 +3,217 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Agenra</title>
-    <link rel="icon" type="image/png" href="./favicon.png" />
-    <link rel="stylesheet" href="./src/style.css" />
+    <title>Agenra | $AGE Idle Strategy on Base</title>
+    <meta
+      name="description"
+      content="Agenra is a Base memecoin and a semi-idle strategy game. Learn what $AGE is, read the manual, and jump into the live game."
+    />
+    <link rel="icon" type="image/svg+xml" href="./assets/age-token-icon.svg" />
+    <link rel="stylesheet" href="./src/style.css?v=website-3" />
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
   </head>
   <body>
-    <div id="game-root"></div>
-    <script type="module" src="./src/game.js"></script>
+    <div class="site-cursor-shadow" aria-hidden="true"></div>
+    <div class="site-cursor" aria-hidden="true"></div>
+    <div class="site-shell">
+      <header class="topbar">
+        <a class="brand" href="#top">AGENRA</a>
+        <nav class="topnav" aria-label="Primary">
+          <a href="#about">About</a>
+          <a href="#manual">Manual</a>
+          <a href="#play">Play</a>
+        </nav>
+      </header>
+
+      <main id="top">
+        <section class="hero" id="about">
+          <div class="hero-copy">
+            <p class="eyebrow">$AGE ON BASE NETWORK</p>
+            <h1>AGENRA IS A MEMECOIN WITH A GAME ATTACHED TO IT</h1>
+            <p class="hero-text">
+              <strong>$AGE</strong> is the Agenra ticker on Base. It exists to promote and sustain
+              <strong>Agenra</strong>, a semi-idle game with strategy elements where your army grows,
+              dies, revives, and snowballs through smart upgrades.
+            </p>
+            <p class="hero-text">
+              The website is the front door. The game is the core. Read the manual, understand the loop,
+              then jump straight into the live build.
+            </p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="#play">START GAME</a>
+              <a class="button button-secondary" href="#manual">HOW TO PLAY</a>
+            </div>
+          </div>
+
+          <aside class="hero-panel">
+            <div class="token-card">
+              <img class="token-card-icon" src="./assets/age-token-icon.svg" alt="Agenra AGE token icon" />
+              <div class="token-card-copy">
+                <span class="stat-label">TOKEN MARK</span>
+                <strong class="stat-value">$AGE</strong>
+              </div>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">NETWORK</span>
+              <strong class="stat-value">BASE</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">TICKER</span>
+              <strong class="stat-value">$AGE</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">GENRE</span>
+              <strong class="stat-value">SEMI-IDLE STRATEGY</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">CORE LOOP</span>
+              <strong class="stat-value">BUILD, SURVIVE, ASCEND</strong>
+            </div>
+          </aside>
+        </section>
+
+        <section class="feature-grid" aria-label="Highlights">
+          <article class="feature-card">
+            <h2>ARMY BUILDING</h2>
+            <p>
+              Buy nine core unit classes, layer upgrades, and keep the roster alive as enemy pressure rises.
+            </p>
+          </article>
+          <article class="feature-card">
+            <h2>LOOT SYSTEM</h2>
+            <p>
+              Bosses drop legendary items, gear changes your tempo, and the armory lets you tune the run.
+            </p>
+          </article>
+          <article class="feature-card">
+            <h2>ASCENSION LOOP</h2>
+            <p>
+              Resurrection converts deep runs into permanent account growth through damage, gold, regen, and speed.
+            </p>
+          </article>
+        </section>
+
+        <section class="sprite-section" aria-label="Game Sprites">
+          <div class="section-head">
+            <p class="eyebrow">VISUAL DNA</p>
+            <h2>SPRITES FROM THE GAME WORLD</h2>
+            <p class="play-subtitle">
+              The website now uses the same visual material as the game: unit sprites, monster sheet art, and the AGE token mark.
+            </p>
+          </div>
+
+          <div class="sprite-grid">
+            <article class="sprite-card">
+              <div class="sprite sprite-militia" aria-hidden="true"></div>
+              <h3>MILITIA</h3>
+            </article>
+            <article class="sprite-card">
+              <div class="sprite sprite-archer" aria-hidden="true"></div>
+              <h3>ARCHER</h3>
+            </article>
+            <article class="sprite-card">
+              <div class="sprite sprite-cleric" aria-hidden="true"></div>
+              <h3>CLERIC</h3>
+            </article>
+            <article class="sprite-card">
+              <div class="sprite sprite-necromancer" aria-hidden="true"></div>
+              <h3>NECROMANCER</h3>
+            </article>
+            <article class="sprite-card">
+              <div class="sprite sprite-paladin" aria-hidden="true"></div>
+              <h3>PALADIN</h3>
+            </article>
+            <article class="sprite-card">
+              <div class="sprite sprite-boss" aria-hidden="true"></div>
+              <h3>BOSS</h3>
+            </article>
+          </div>
+        </section>
+
+        <section class="manual-section" id="manual">
+          <div class="section-head">
+            <p class="eyebrow">FIELD MANUAL</p>
+            <h2>HOW TO PLAY AGENRA</h2>
+          </div>
+
+          <div class="manual-grid">
+            <article class="manual-card">
+              <h3>1. BUILD THE LINE</h3>
+              <p>
+                Start by buying units with gold. Each class has a role: damage dealers hit, the cleric heals,
+                and the necromancer turns dead allies into skeletons.
+              </p>
+            </article>
+            <article class="manual-card">
+              <h3>2. UPGRADE SMART</h3>
+              <p>
+                Forge raises damage, War Drum speeds the army up, Bounty boosts gold, Fortify adds HP, and Shield
+                cuts incoming damage.
+              </p>
+            </article>
+            <article class="manual-card">
+              <h3>3. WATCH SURVIVAL</h3>
+              <p>
+                Enemies attack back. Units can die. Keeping healers, tanks, and defenses in balance matters more
+                than spamming one class.
+              </p>
+            </article>
+            <article class="manual-card">
+              <h3>4. USE THE ARMORY</h3>
+              <p>
+                Items improve damage, gold, and speed. Equip the best gear and sell weak drops to keep the run clean.
+              </p>
+            </article>
+            <article class="manual-card">
+              <h3>5. ASCEND</h3>
+              <p>
+                Resurrection resets the run but gives Essence. Spend Essence on permanent upgrades so every new run
+                starts stronger.
+              </p>
+            </article>
+            <article class="manual-card">
+              <h3>6. HOTKEYS</h3>
+              <p>
+                Use <strong>1-9</strong> to buy units. Use <strong>Q W E R T Y</strong> for upgrades. The goal is to
+                make decisions quickly while the battle keeps moving.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="cta-strip">
+          <div>
+            <p class="eyebrow">LIVE BUILD</p>
+            <h2>THE GAME STARTS RIGHT BELOW</h2>
+          </div>
+          <a class="button button-primary" href="#play">JUMP TO GAME</a>
+        </section>
+
+        <section class="play-section" id="play">
+          <div class="section-head">
+            <p class="eyebrow">PLAY NOW</p>
+            <h2>AGENRA</h2>
+            <p class="play-subtitle">
+              The game is part of the website now. Scroll here, click in, and start building the army.
+            </p>
+          </div>
+
+          <div class="game-frame">
+            <div class="game-frame-head">
+              <span>LIVE GAME</span>
+              <div class="game-frame-actions">
+                <button class="button button-secondary button-small" id="fullscreen-toggle" type="button">FULL SCREEN</button>
+                <button class="button button-secondary button-small is-hidden" id="fullscreen-exit" type="button">EXIT FULL SCREEN</button>
+                <a class="button button-secondary button-small" href="#top">BACK TO TOP</a>
+              </div>
+            </div>
+            <div id="game-root" aria-label="Agenra game"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./src/site.js?v=website-3"></script>
+    <script type="module" src="./src/game.js?v=website-3"></script>
   </body>
 </html>

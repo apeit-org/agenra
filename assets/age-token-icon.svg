@@ -1,0 +1,50 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="256" cy="256" r="232" fill="#000000"/>
+  <circle cx="256" cy="256" r="224" stroke="#F8FAFC" stroke-width="16"/>
+  <circle cx="256" cy="256" r="184" stroke="#334155" stroke-width="4" stroke-dasharray="10 14" opacity="0.7"/>
+
+  <g transform="translate(132 120)">
+    <rect x="0" y="0" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="24" y="0" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="48" y="0" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="72" y="0" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="96" y="0" width="24" height="24" fill="#F8FAFC"/>
+
+    <rect x="0" y="24" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="96" y="24" width="24" height="24" fill="#F8FAFC"/>
+
+    <rect x="0" y="48" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="48" y="48" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="72" y="48" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="96" y="48" width="24" height="24" fill="#F8FAFC"/>
+
+    <rect x="0" y="72" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="24" y="72" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="48" y="72" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="72" y="72" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="96" y="72" width="24" height="24" fill="#F8FAFC"/>
+
+    <rect x="0" y="120" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="24" y="120" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="72" y="120" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="96" y="120" width="24" height="24" fill="#F8FAFC"/>
+
+    <rect x="0" y="144" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="96" y="144" width="24" height="24" fill="#F8FAFC"/>
+
+    <rect x="0" y="168" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="24" y="168" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="48" y="168" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="72" y="168" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="96" y="168" width="24" height="24" fill="#F8FAFC"/>
+
+    <rect x="168" y="72" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="168" y="96" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="168" y="120" width="24" height="24" fill="#F8FAFC"/>
+    <rect x="144" y="96" width="24" height="24" fill="#F8FAFC"/>
+
+    <rect x="168" y="168" width="24" height="24" fill="#F8FAFC"/>
+  </g>
+
+  <text x="256" y="418" text-anchor="middle" fill="#F8FAFC" font-family="monospace" font-size="38" letter-spacing="12">AGE</text>
+</svg>
