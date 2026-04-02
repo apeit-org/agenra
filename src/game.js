@@ -30,6 +30,25 @@ import {
 } from "./game/systems/progression.js";
 import { createItemReward, getItemScore, getItemSellValue, storeItemReward } from "./game/systems/items.js";
 import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems/storage.js";
+import { createBackdrop as buildBackdrop, createHud as buildHud, createStage as buildStage } from "./game/scene/stage-ui.js";
+import {
+  createConfigButton as buildConfigButton,
+  createInventoryPanel as buildInventoryPanel,
+  createLootModal as buildLootModal,
+  createSettingsModal as buildSettingsModal,
+  refreshSettingsUi as updateSettingsUi,
+} from "./game/scene/shop-ui.js";
+import {
+  attackMonsterWithUnit as resolveUnitAttack,
+  getUnitAttackFrame as resolveUnitAttackFrame,
+  onMonsterKilled as handleMonsterKilled,
+  playUnitAnimation as animateUnitAttack,
+  playUnitAttack as animateMonsterHit,
+  refreshArmy as renderArmy,
+  refreshMonsterUi as renderMonsterUi,
+  spawnMonster as spawnNextMonster,
+  spawnUnitEffect as renderUnitEffect,
+} from "./game/scene/battlefield-ui.js";
 
   const FONT_FRAMES = (() => {
     const map = {
@@ -238,6 +257,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
       this.state.totalEssence ??= this.state.essence ?? 0;
       this.state.essence = Math.max(this.state.essence ?? 0, this.state.totalEssence - this.getAscensionSpentEssenceFromState(this.state));
       this.state.unitHealth = savedState?.unitHealth ?? {};
+      this.SpriteTextClass = SpriteText;
       this.unitFrames = {
         soldiers: [
           frame(29, 0),
@@ -397,106 +417,15 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
     }
 
     createBackdrop() {
-      const floorFrames = [
-        frame(0, 0),
-        frame(1, 0),
-        frame(2, 0),
-        frame(3, 0),
-        frame(4, 0),
-        frame(5, 0),
-        frame(0, 1),
-        frame(1, 1),
-        frame(2, 1),
-        frame(4, 2),
-      ];
-
-      this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 1).setOrigin(0);
-
-      for (let y = 0; y < GAME_HEIGHT; y += 32) {
-        for (let x = 0; x < GAME_WIDTH; x += 32) {
-          const alpha = y < 220 ? 0.06 : y < 600 ? 0.045 : 0.03;
-          const bg = this.add
-            .image(x, y, "sheet", Phaser.Utils.Array.GetRandom(floorFrames))
-            .setOrigin(0, 0)
-            .setScale(2)
-            .setTint(0xffffff)
-            .setAlpha(alpha);
-
-          bg.angle = (x / 32 + y / 32) % 2 === 0 ? 0 : 90;
-        }
-      }
-
-      this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.82).setOrigin(0);
-      this.add.rectangle(0, 590, GAME_WIDTH, 310, 0x000000, 0.95).setOrigin(0);
+      buildBackdrop(this);
     }
 
     createStage() {
-      this.battleCenterX = 626;
-      this.battleCenterY = 552;
-      this.add.rectangle(36, 138, 1182, 796, 0x020202, 0.9).setOrigin(0).setStrokeStyle(2, 0x374151, 0.55);
-      this.add.rectangle(54, 156, 1146, 760, 0x040404, 0.96).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.45);
-
-      this.stageLabel = new SpriteText(this, 92, 180, "AGENRA", {
-        scale: 2,
-        tint: 0xe5e7eb,
-      });
-
-      this.waveLabel = new SpriteText(this, 920, 180, "WAVE 1", {
-        scale: 2,
-        tint: 0xf8fafc,
-      });
-
-      this.enemyTag = new SpriteText(this, 924, 220, "", {
-        scale: 1,
-        tint: 0xf87171,
-      });
-
-      this.soldierZone = this.add.container(0, 0);
-      this.soldierCountLabel = new SpriteText(this, 100, 856, "", {
-        scale: 1,
-        tint: 0x93c5fd,
-      });
-
-      this.enemyShadow = this.add.ellipse(this.battleCenterX, 738, 336, 70, 0x000000, 0.5);
-      this.monsterSprite = this.add.image(this.battleCenterX, this.battleCenterY, "sheet", frame(28, 5)).setScale(7.1).setTint(0xf8fafc);
-      this.monsterGlow = this.add.image(this.battleCenterX, this.battleCenterY, "sheet", frame(28, 5)).setScale(7.6).setTint(0xef4444).setAlpha(0.08);
-
-      this.monsterName = new SpriteText(this, 500, 704, "", {
-        scale: 1.3,
-        tint: 0xfca5a5,
-      });
-
-      this.monsterHpLabel = new SpriteText(this, 520, 734, "", {
-        scale: 0.85,
-        tint: 0xf8fafc,
-      });
-
-      this.hpBarBack = this.add.rectangle(486, 760, 280, 16, 0x111111, 1).setOrigin(0);
-      this.hpBarFill = this.add.rectangle(489, 763, 274, 10, 0xef4444, 1).setOrigin(0);
+      buildStage(this);
     }
 
     createHud() {
-      this.hudPanel = this.add.container(42, 26);
-      this.hudPanel.add(this.add.rectangle(0, 0, 1172, 112, 0x020202, 0.96).setOrigin(0).setStrokeStyle(2, 0x374151, 0.7));
-
-      const cards = [
-        { x: 12, width: 182, icon: this.uiFrames.coin, tint: 0xfacc15, key: "goldLabel" },
-        { x: 204, width: 182, icon: this.uiFrames.sword, tint: 0x93c5fd, key: "dpsLabel" },
-        { x: 396, width: 182, icon: this.uiFrames.kills, tint: 0xf87171, key: "killLabel" },
-        { x: 588, width: 182, icon: this.uiFrames.contract, tint: 0xf8fafc, key: "incomeLabel" },
-        { x: 780, width: 182, icon: this.uiFrames.crystal, tint: 0xc084fc, key: "crystalLabel" },
-        { x: 972, width: 182, icon: this.uiFrames.banner, tint: 0xfbbf24, key: "essenceLabel" },
-      ];
-
-      cards.forEach((card) => {
-        this.hudPanel.add(this.add.rectangle(card.x, 16, card.width, 80, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.45));
-        this.hudPanel.add(this.add.image(card.x + 14, 28, "sheet", card.icon).setOrigin(0).setScale(1.8).setTint(card.tint));
-        this[card.key] = new SpriteText(this, card.x + 54, 40, "", {
-          scale: 1,
-          tint: 0xf8fafc,
-        });
-        this.hudPanel.add(this[card.key]);
-      });
+      buildHud(this);
     }
 
     fitText(label, text, maxWidth) {
@@ -1542,183 +1471,19 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
     }
 
     createInventoryPanel() {
-      this.inventoryPanel = this.add.container(20, 2340);
-      const panelBg = this.add.rectangle(0, 0, 430, 418, 0x090909, 1).setOrigin(0).setStrokeStyle(2, 0x374151, 0.8);
-      const title = new SpriteText(this, 16, 10, "ARMORY", {
-        scale: 1,
-        tint: 0xf8fafc,
-      });
-      const hint = new SpriteText(this, 16, 28, "CLICK TO EQUIP OR DRAG TO SELL", {
-        scale: 1,
-        tint: 0x94a3b8,
-      });
-      this.armoryStatusLabel = new SpriteText(this, 16, 52, "EQUIPPED NONE", {
-        scale: 1,
-        tint: 0xfbbf24,
-      });
-      this.sellDropLabel = new SpriteText(this, 16, 52, "DROP HERE TO SELL", {
-        scale: 1,
-        tint: 0xfca5a5,
-      });
-      this.sellDropLabel.y = 76;
-      this.sellZone = this.add.rectangle(16, 98, 398, 42, 0x150909, 1).setOrigin(0).setStrokeStyle(2, 0xf87171, 0.8);
-      this.sellZoneIcon = this.add.image(28, 108, "sheet", frame(44, 11)).setOrigin(0).setScale(1.25).setTint(0xf87171);
-      this.sellZoneText = new SpriteText(this, 56, 110, "SELL", {
-        scale: 1,
-        tint: 0xf87171,
-      });
-      this.sellZoneHit = this.add.zone(16, 98, 398, 42).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 398, 42), Phaser.Geom.Rectangle.Contains);
-
-      this.inventorySlots = [];
-      this.inventoryPanel.add([panelBg, title, hint, this.armoryStatusLabel, this.sellZone, this.sellZoneIcon, this.sellZoneText, this.sellDropLabel, this.sellZoneHit]);
-      this.attachTooltip(this.sellZoneHit, () => ({
-        title: "SELL ZONE",
-        lines: [
-          "Drag a weapon here to convert it into gold.",
-          "Selling removes it from the armory.",
-        ],
-      }));
-
-      for (let index = 0; index < INVENTORY_SIZE; index += 1) {
-        const x = 14;
-        const y = 154 + index * 42;
-        const slot = this.add.container(x, y);
-        const bg = this.add.rectangle(0, 0, 402, 36, 0x050505, 1).setOrigin(0).setStrokeStyle(2, 0x1f2937, 0.8);
-        const icon = this.add.image(8, 9, "sheet", this.uiFrames.blade).setOrigin(0).setScale(1.25).setTint(0x64748b);
-        const label = new SpriteText(this, 34, 6, "EMPTY", {
-          scale: 1,
-          tint: 0x64748b,
-        });
-        const hit = this.add.zone(0, 0, 402, 36).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 402, 36), Phaser.Geom.Rectangle.Contains);
-
-        slot.add([bg, icon, label, hit]);
-        slot.setSize(402, 40);
-        hit.on("pointerup", () => {
-          if (!this.armoryDrag) {
-            this.playUiClickSound();
-            this.equipWeaponFromSlot(index);
-          }
-        });
-        hit.on("pointerover", () => bg.setFillStyle(0x111111, 1));
-        hit.on("pointerout", () => this.refreshInventoryUi());
-        hit.on("pointerdown", (pointer) => this.beginArmoryDrag(index, slot, pointer));
-        this.attachTooltip(hit, () => this.getInventoryTooltip(index));
-
-        slot.bg = bg;
-        slot.icon = icon;
-        slot.label = label;
-        slot.homeX = x;
-        slot.homeY = y;
-        this.inventorySlots.push(slot);
-        this.inventoryPanel.add(slot);
-      }
-
-      this.shopContent.add(this.inventoryPanel);
+      buildInventoryPanel(this);
     }
 
     createLootModal() {
-      this.lootModal = this.add.container(0, 0);
-      this.lootModal.setDepth(1000);
-      this.lootModal.setVisible(false);
-
-      const shade = this.add.rectangle(28, 700, 520, 180, 0x000000, 0.05).setOrigin(0);
-      const panel = this.add.rectangle(28, 700, 520, 180, 0x020202, 0.98).setOrigin(0).setStrokeStyle(2, 0x475569, 0.8);
-      const title = new SpriteText(this, 60, 722, "LOOT DROP", {
-        scale: 2,
-        tint: 0xfbbf24,
-      });
-      this.lootNameText = new SpriteText(this, 112, 770, "", {
-        scale: 1,
-        tint: 0xf8fafc,
-      });
-      this.lootStatText = new SpriteText(this, 112, 808, "", {
-        scale: 1,
-        tint: 0x93c5fd,
-      });
-      this.lootChestHint = new SpriteText(this, 112, 846, "AUTO STORED IN ARMORY", {
-        scale: 1,
-        tint: 0x94a3b8,
-      });
-      this.lootIcon = this.add.image(56, 770, "sheet", this.uiFrames.blade).setOrigin(0).setScale(2.2).setTint(0xfbbf24);
-
-      this.lootModal.add([shade, panel, title, this.lootNameText, this.lootStatText, this.lootChestHint, this.lootIcon]);
+      buildLootModal(this);
     }
 
     createSettingsModal() {
-      this.settingsModal = this.add.container(0, 0);
-      this.settingsModal.setDepth(1100);
-      this.settingsModal.setVisible(false);
-
-      const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.72).setOrigin(0).setInteractive();
-      const panel = this.add.rectangle(470, 198, 700, 380, 0x020202, 0.985).setOrigin(0).setStrokeStyle(2, 0x475569, 0.88);
-      const title = new SpriteText(this, 534, 236, "CONFIG", {
-        scale: 2,
-        tint: 0xf8fafc,
-      });
-      const hint = new SpriteText(this, 534, 280, "AUDIO AND SAVE OPTIONS", {
-        scale: 1,
-        tint: 0x94a3b8,
-      });
-
-      const sfxLabel = new SpriteText(this, 534, 336, "SOUND", {
-        scale: 1,
-        tint: 0xe5e7eb,
-      });
-      this.sfxValueLabel = new SpriteText(this, 800, 336, "", {
-        scale: 1,
-        tint: 0x93c5fd,
-      });
-
-      const musicLabel = new SpriteText(this, 534, 394, "MUSIC", {
-        scale: 1,
-        tint: 0xe5e7eb,
-      });
-      this.musicValueLabel = new SpriteText(this, 800, 394, "", {
-        scale: 1,
-        tint: 0xc084fc,
-      });
-
-      const buttons = [
-        this.createConfigButton(680, 324, 48, "-", 0xf8fafc, () => this.adjustSoundVolume(-0.1), "LOWER SOUND"),
-        this.createConfigButton(968, 324, 48, "+", 0xf8fafc, () => this.adjustSoundVolume(0.1), "RAISE SOUND"),
-        this.createConfigButton(680, 382, 48, "-", 0xf8fafc, () => this.adjustMusicVolume(-0.1), "LOWER MUSIC"),
-        this.createConfigButton(968, 382, 48, "+", 0xf8fafc, () => this.adjustMusicVolume(0.1), "RAISE MUSIC"),
-        this.createConfigButton(534, 474, 222, "ERASE SAVE", 0xf87171, () => this.eraseSaveAndRestart(), "ERASE SAVE"),
-        this.createConfigButton(824, 474, 168, "CLOSE", 0x93c5fd, () => this.closeSettingsModal(), "CLOSE"),
-      ];
-
-      this.settingsModal.add([shade, panel, title, hint, sfxLabel, this.sfxValueLabel, musicLabel, this.musicValueLabel, ...buttons]);
-      this.refreshSettingsUi();
+      buildSettingsModal(this);
     }
 
     createConfigButton(x, y, width, labelText, tint, onClick, tooltipTitle) {
-      const button = this.add.container(x, y);
-      const bg = this.add.rectangle(0, 0, width, 44, 0x090909, 1).setOrigin(0).setStrokeStyle(2, tint, 0.82);
-      const label = new SpriteText(this, 12, 12, labelText, {
-        scale: 1,
-        tint,
-      });
-      this.fitText(label, labelText, width - 24);
-      const hit = this.add.zone(0, 0, width, 44).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, width, 44), Phaser.Geom.Rectangle.Contains);
-      button.add([bg, label, hit]);
-      button.setSize(width, 44);
-      hit.on("pointerover", () => bg.setFillStyle(0x121212, 1));
-      hit.on("pointerout", () => bg.setFillStyle(0x090909, 1));
-      hit.on("pointerdown", () => {
-        this.playUiClickSound();
-        onClick();
-      });
-      this.attachTooltip(hit, () => ({
-        title: tooltipTitle,
-        lines: [
-          labelText === "ERASE SAVE"
-            ? "Delete the saved run and restart from the beginning."
-            : labelText === "CLOSE"
-              ? "Close the configuration panel."
-              : "Adjust this audio setting.",
-        ],
-      }));
-      return button;
+      return buildConfigButton(this, x, y, width, labelText, tint, onClick, tooltipTitle);
     }
 
     openSettingsModal() {
@@ -1748,12 +1513,7 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
     }
 
     refreshSettingsUi() {
-      if (!this.sfxValueLabel || !this.musicValueLabel) {
-        return;
-      }
-
-      this.fitText(this.sfxValueLabel, `${Math.round(this.state.soundVolume * 100)}%`, 120);
-      this.fitText(this.musicValueLabel, `${Math.round(this.state.musicVolume * 100)}%`, 120);
+      updateSettingsUi(this);
     }
 
     eraseSaveAndRestart() {
@@ -2095,184 +1855,19 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
     }
 
     refreshArmy() {
-      this.soldierZone.removeAll(true);
-      this.soldierSprites = [];
-      this.soldierSlotsByKey = {};
-      this.resetUnitAttackTimers();
-
-      const unitOrder = this.getUnitKeys();
-      const total = this.getArmyTotal();
-
-      const radiusX = 404;
-      const radiusY = 282;
-
-      unitOrder.forEach((unitKey, index) => {
-        const config = this.unitConfigs[unitKey];
-        const count = this.state[unitKey] ?? 0;
-        const angle = (-Math.PI * 0.9) + (index / Math.max(1, unitOrder.length - 1)) * Math.PI * 1.8;
-        const slot = this.add.container(
-          this.battleCenterX + Math.cos(angle) * radiusX - 72,
-          this.battleCenterY + Math.sin(angle) * radiusY - 38
-        );
-        const icon = this.add.image(0, 0, "sheet", config.frame).setOrigin(0, 0).setScale(3.2).setTint(config.tint).setAlpha(count > 0 ? 1 : 0.35);
-        const name = new SpriteText(this, 56, 4, config.name, {
-          scale: 0.9,
-          tint: count > 0 ? 0xf8fafc : 0x64748b,
-        });
-        const number = new SpriteText(this, 56, 34, `${count}`, {
-          scale: 2,
-          tint: count > 0 ? config.tint : 0x64748b,
-        });
-        const hit = this.add.zone(0, 0, 170, 76).setOrigin(0).setInteractive(new Phaser.Geom.Rectangle(0, 0, 170, 76), Phaser.Geom.Rectangle.Contains);
-        const bars = this.add.container(16, 92);
-        const pool = this.getUnitHealthPool(unitKey);
-        const maxHealth = this.getUnitMaxHealth(unitKey);
-        const totalHealth = pool.reduce((sum, value) => sum + value, 0);
-        const totalMaxHealth = Math.max(1, pool.length * maxHealth);
-        const ratio = Phaser.Math.Clamp(totalHealth / totalMaxHealth, 0, 1);
-        const barWidth = 122;
-        const barHeight = 6;
-        this.fitText(name, config.name, 92);
-
-        bars.add(this.add.rectangle(0, 0, barWidth, barHeight, 0x1f2937, 1).setOrigin(0));
-        bars.add(this.add.rectangle(0, 0, Math.max(1, Math.floor(barWidth * ratio)), barHeight, config.tint, 1).setOrigin(0));
-
-        if (pool.length > 1) {
-          for (let tick = 1; tick < pool.length; tick += 1) {
-            const x = Math.floor((tick / pool.length) * barWidth);
-            bars.add(this.add.rectangle(x, 0, 1, barHeight, 0x0f172a, 0.9).setOrigin(0));
-          }
-        }
-
-        if (!pool.length) {
-          bars.add(this.add.rectangle(0, 0, barWidth, barHeight, 0x111827, 1).setOrigin(0));
-        }
-
-        slot.add([icon, name, number, bars, hit]);
-        slot.unitKey = unitKey;
-        slot.icon = icon;
-        slot.homeX = slot.x;
-        slot.homeY = slot.y;
-        slot.hit = hit;
-        this.attachTooltip(hit, () => this.getUnitTooltip(unitKey));
-        this.soldierZone.add(slot);
-        this.soldierSprites.push(slot);
-        this.soldierSlotsByKey[unitKey] = slot;
-      });
-
-      this.soldierCountLabel.setText(`ARMY ${total}  HP ${this.formatNumber(this.getArmyCurrentHealth())}/${this.formatNumber(this.getArmyMaxHealth())}`);
+      renderArmy(this);
     }
 
     playUnitAnimation(slot, unitKey) {
-      const baseX = slot.x + 18;
-      const baseY = slot.y + 22;
-      const attackFrame = this.getUnitAttackFrame(unitKey);
-      const shortArc = (tint, scale = 1.5, target = {}) => {
-        this.spawnUnitEffect(attackFrame, baseX + 38, baseY + 10, tint, scale, {
-          angle: target.angle ?? 0,
-          x: target.x ?? baseX + 68,
-          y: target.y ?? baseY - 8,
-          scale: target.scale ?? scale + 0.22,
-        });
-      };
-
-      switch (unitKey) {
-        case "militia":
-          shortArc(0xf8fafc, 1.6, { angle: -28, x: baseX + 72, y: baseY - 12, scale: 1.85 });
-          break;
-        case "archer":
-          shortArc(0x93c5fd, 1.55, { x: baseX + 82, y: baseY + 2, scale: 1.8 });
-          break;
-        case "knight":
-          this.tweens.add({
-            targets: slot.icon,
-            x: 8,
-            duration: 120,
-            yoyo: true,
-            ease: "Quad.easeOut",
-          });
-          shortArc(0xf8fafc, 1.45, { angle: -16, x: baseX + 70, y: baseY + 2, scale: 1.76 });
-          break;
-        case "rogue":
-          this.tweens.add({
-            targets: slot.icon,
-            alpha: 0.2,
-            duration: 90,
-            yoyo: true,
-          });
-          shortArc(0xfca5a5, 1.45, { angle: 18, x: baseX + 72, y: baseY - 10, scale: 1.72 });
-          break;
-        case "mage":
-          shortArc(0xc084fc, 1.5, { x: baseX + 74, y: baseY - 12, scale: 1.82 });
-          break;
-        case "priest":
-          shortArc(0xfef08a, 1.4, { x: baseX + 60, y: baseY - 18, scale: 1.72 });
-          break;
-        case "berserker":
-          this.tweens.add({
-            targets: slot.icon,
-            x: 12,
-            angle: -10,
-            scale: 3.55,
-            duration: 90,
-            yoyo: true,
-            ease: "Sine.easeOut",
-          });
-          shortArc(0xfb7185, 1.32, { angle: -10, x: baseX + 78, y: baseY + 4, scale: 1.62 });
-          break;
-        case "necromancer":
-          shortArc(0xa78bfa, 1.45, { x: baseX + 76, y: baseY - 8, scale: 1.88 });
-          break;
-        case "skeleton":
-          shortArc(0xe5e7eb, 1.2, { x: baseX + 64, y: baseY - 6, scale: 1.42 });
-          break;
-        case "paladin":
-          this.tweens.add({
-            targets: slot.icon,
-            y: -4,
-            duration: 120,
-            yoyo: true,
-            ease: "Sine.easeOut",
-          });
-          shortArc(0x7dd3fc, 1.65, { angle: -20, x: baseX + 76, y: baseY - 10, scale: 1.96 });
-          break;
-        default:
-          break;
-      }
+      animateUnitAttack(this, slot, unitKey);
     }
 
     spawnUnitEffect(frameId, x, y, tint, scale, target = {}) {
-      const effect = this.add.image(x, y, "sheet", frameId).setScale(scale).setTint(tint).setAlpha(0.95);
-      this.soldierZone.add(effect);
-
-      this.tweens.add({
-        targets: effect,
-        x: target.x ?? x,
-        y: target.y ?? y - 18,
-        angle: target.angle ?? 0,
-        alpha: 0,
-        scale: target.scale ?? scale + 0.35,
-        duration: 320,
-        ease: "Sine.easeOut",
-        onComplete: () => effect.destroy(),
-      });
+      renderUnitEffect(this, frameId, x, y, tint, scale, target);
     }
 
     getUnitAttackFrame(unitKey) {
-      const attackFrames = {
-        militia: frame(32, 3),
-        archer: frame(37, 5),
-        knight: frame(32, 7),
-        rogue: frame(34, 6),
-        mage: frame(29, 11),
-        priest: frame(27, 11),
-        berserker: frame(24, 11),
-        necromancer: frame(34, 12),
-        skeleton: frame(32, 6),
-        paladin: frame(34, 8),
-      };
-
-      return attackFrames[unitKey] ?? this.uiFrames.sword;
+      return resolveUnitAttackFrame(this, unitKey);
     }
 
     createWeaponReward(isBoss = false) {
@@ -2580,182 +2175,23 @@ import { buildSavePayload, loadStoredGame, saveStoredGame } from "./game/systems
     }
 
     spawnMonster() {
-      const monster = this.getMonsterDefinition(this.state.wave);
-      this.state.bestWave = Math.max(this.state.bestWave, this.state.wave);
-      this.state.monster = {
-        ...monster,
-        maxHealth: monster.health,
-      };
-      this.enemyAttackTimer = monster.attackInterval;
-
-      this.monsterSprite
-        .setFrame(monster.frame)
-        .setScale(monster.scale)
-        .setAlpha(1)
-        .setTint(0xf8fafc);
-
-      this.monsterGlow
-        .setFrame(monster.frame)
-        .setScale(monster.scale + 0.4)
-        .setAlpha(monster.isBoss ? 0.18 : 0.08)
-        .setTint(monster.tint);
-
-      this.monsterName.setText(monster.name);
-      this.enemyTag.setText(monster.isBoss ? "BOSS WAVE" : `${monster.family} MOB`);
-      this.enemyTag.setTintColor(monster.isBoss ? 0xfbbf24 : monster.tint);
-      this.waveLabel.setText(`WAVE ${this.state.wave}`);
-      this.refreshMonsterUi();
+      spawnNextMonster(this);
     }
 
     refreshMonsterUi() {
-      const monster = this.state.monster;
-
-      if (!monster) {
-        return;
-      }
-
-      const ratio = Phaser.Math.Clamp(monster.health / monster.maxHealth, 0, 1);
-      this.hpBarFill.width = 274 * ratio;
-      this.hpBarFill.fillColor = monster.isBoss ? 0xf59e0b : 0xef4444;
+      renderMonsterUi(this);
     }
 
     attackMonsterWithUnit(key, options = {}) {
-      const { silent = false } = options;
-      const monster = this.state.monster;
-
-      if (!monster || monster.health <= 0 || this.getArmyTotal() <= 0) {
-        return;
-      }
-
-      const damage = this.getUnitDamage(key);
-
-      if (damage <= 0) {
-        return;
-      }
-
-      monster.health = Math.max(0, monster.health - damage);
-      this.refreshMonsterUi();
-
-      if (!silent) {
-        this.playUnitAttack(key, monster.isBoss);
-        this.spawnFloatingText(790, 410, `-${this.formatNumber(damage)}`, monster.isBoss ? 0xfbbf24 : 0xfca5a5);
-
-        this.tweens.add({
-          targets: this.monsterSprite,
-          x: this.battleCenterX + 24,
-          y: this.battleCenterY - 10,
-          duration: 80,
-          yoyo: true,
-          ease: "Quad.easeOut",
-        });
-      }
-
-      if (monster.health <= 0) {
-        this.onMonsterKilled({ silent });
-      }
+      resolveUnitAttack(this, key, options);
     }
 
     playUnitAttack(key, isBoss) {
-      const slot = this.soldierSlotsByKey[key];
-      const attackFrame = this.getUnitAttackFrame(key);
-
-      if (slot && (this.state[key] ?? 0) > 0) {
-        this.playUnitAnimation(slot, key);
-      }
-
-      this.playAttackSound(key, isBoss);
-
-      const slash = this.add
-        .image(
-          this.battleCenterX + Phaser.Math.Between(-54, 54),
-          this.battleCenterY + Phaser.Math.Between(-42, 42),
-          "sheet",
-          attackFrame
-        )
-        .setScale(isBoss ? 5.2 : 4.4)
-        .setTint(isBoss ? 0xfbbf24 : 0xf8fafc)
-        .setAngle(Phaser.Math.Between(-30, 30));
-
-      this.tweens.add({
-        targets: slash,
-        alpha: 0,
-        scale: slash.scale + 1.4,
-        duration: 220,
-        onComplete: () => slash.destroy(),
-      });
+      animateMonsterHit(this, key, isBoss);
     }
 
     onMonsterKilled(options = {}) {
-      const { silent = false } = options;
-      const reward = this.state.monster.reward;
-      const isBoss = this.state.monster.isBoss;
-
-      this.state.gold += reward;
-      this.state.kills += 1;
-      this.state.wave += 1;
-
-      if (this.state.kills % 8 === 0) {
-        this.state.crystals += 1;
-        if (!silent) {
-          this.spawnFloatingText(260, 124, "+1 CRYSTAL", 0xc084fc);
-        }
-      }
-
-      if (isBoss) {
-        this.state.crystals += 2;
-        if (!silent) {
-          this.spawnFloatingText(246, 164, "+2 BOSS CRYSTAL", 0xfbbf24);
-        }
-      }
-
-      if (!silent) {
-        this.spawnFloatingText(246, 124, `+$${this.formatNumber(reward)}`, 0xfacc15);
-      }
-
-      let chestReward = null;
-
-      if (isBoss) {
-        chestReward = {
-          weapon: this.createWeaponReward(true),
-          bonusGold: Math.floor(reward * 1.2),
-        };
-      } else if (this.state.wave % 4 === 0) {
-        chestReward = {
-          weapon: this.createWeaponReward(false),
-          bonusGold: Math.floor(reward * 0.35),
-        };
-      }
-
-      if (!silent) {
-        this.tweens.add({
-          targets: [this.monsterSprite, this.monsterGlow],
-          alpha: 0,
-          scale: this.monsterSprite.scale + 1.2,
-          duration: 280,
-          ease: "Cubic.easeIn",
-        });
-      }
-
-      this.saveGame();
-
-      if (silent) {
-        if (chestReward) {
-          this.claimChestRewardDirect(chestReward);
-        }
-        this.spawnMonster();
-      } else {
-        if (chestReward) {
-          this.openLootModal(chestReward);
-        }
-        this.pendingSpawn = this.time.delayedCall(500, () => {
-          this.spawnMonster();
-          this.refreshUi(true);
-        });
-      }
-
-      if (!silent) {
-        this.refreshUi(true);
-      }
+      handleMonsterKilled(this, options);
     }
 
     spawnFloatingText(x, y, text, tint) {
